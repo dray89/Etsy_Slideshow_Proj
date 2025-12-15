@@ -79,7 +79,9 @@ python app.py
 - **Pick Files** - Select and add individual image files
 - **Clear All** - Remove all loaded images
 - **Export Video** - Export slideshow to MP4
+- **-** button - Decrease playback speed
 - **FPS: N** - Current playback speed display
+- **+** button - Increase playback speed
 
 ### Exporting Videos
 
@@ -90,7 +92,7 @@ python app.py
    - Click "Clear All" if you want to start over
 
 2. **Configure your slideshow:**
-   - Adjust FPS to desired speed (1-30) using +/- keys or buttons
+   - Adjust FPS to desired speed (1-30) using +/- buttons or keyboard shortcuts
    - Toggle background color (White/Black) if needed
    - Test preview with Play button
 

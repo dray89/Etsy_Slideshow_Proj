@@ -249,8 +249,13 @@ class SlideshowView:
 
         self.draw_button("Export Video", button_x, button_y)
 
-        fps_label_x = button_x + SlideshowConstants.BUTTON_WIDTH.value + 20
-        fps_label_y = button_y + 15
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + 20
+
+        self.draw_small_button("-", button_x, button_y)
+        button_x += 45
+
+        fps_label_x = button_x
+        fps_label_y = button_y + 12
 
         text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
 
@@ -262,6 +267,9 @@ class SlideshowView:
             screen_h=ViewConstants.WINDOW_HEIGHT.value,
             color=text_color_255
         )
+
+        button_x += 75
+        self.draw_small_button("+", button_x, button_y)
 
     def draw_button(self, label: str, x: int, y: int):
         """Draw a button."""
@@ -284,6 +292,30 @@ class SlideshowView:
         )
 
         text_x = x + 10
+        text_y = y + 12
+
+        button_text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.BUTTON_TEXT_COLOR.value)
+
+        self.text_renderer.draw_text_over_image(
+            text=label,
+            x_px=text_x,
+            y_px=text_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=button_text_color_255
+        )
+
+    def draw_small_button(self, label: str, x: int, y: int):
+        """Draw a small button for FPS controls."""
+        btn_width = 40
+        btn_height = SlideshowConstants.BUTTON_HEIGHT.value
+
+        draw_rect(x, y, btn_width, btn_height, SlideshowConstants.BUTTON_COLOR.value)
+
+        border_color = (0.7, 0.7, 0.7, 1)
+        draw_rect_outline(x, y, btn_width, btn_height, 1, border_color)
+
+        text_x = x + 12
         text_y = y + 12
 
         button_text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.BUTTON_TEXT_COLOR.value)
@@ -406,9 +438,25 @@ class SlideshowView:
             self.export_video()
             return
 
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + 20
+        if self.is_small_button_clicked(x, y, button_x, button_y):
+            self.adjust_fps(-1)
+            return
+
+        button_x += 45 + 75
+        if self.is_small_button_clicked(x, y, button_x, button_y):
+            self.adjust_fps(1)
+            return
+
     def is_button_clicked(self, click_x: int, click_y: int, btn_x: int, btn_y: int) -> bool:
         """Check if button was clicked."""
         return (btn_x <= click_x <= btn_x + SlideshowConstants.BUTTON_WIDTH.value and
+                btn_y <= click_y <= btn_y + SlideshowConstants.BUTTON_HEIGHT.value)
+
+    def is_small_button_clicked(self, click_x: int, click_y: int, btn_x: int, btn_y: int) -> bool:
+        """Check if small button was clicked."""
+        btn_width = 40
+        return (btn_x <= click_x <= btn_x + btn_width and
                 btn_y <= click_y <= btn_y + SlideshowConstants.BUTTON_HEIGHT.value)
 
     def toggle_playback(self):
