@@ -140,21 +140,54 @@ class SlideshowView:
 
     def draw_no_image_message(self):
         """Draw message when no images are loaded."""
-        msg = "Drop images here or select folder"
-        text_width = len(msg) * SlideshowConstants.TEXT_SIZE.value * 0.6
-
-        x = self.preview_x + (self.preview_width - text_width) // 2
-        y = self.preview_y + self.preview_height // 2
+        msg1 = "No images loaded"
+        msg2 = "Load Folder: Select all images from a folder"
+        msg3 = "Load Files: Browse and pick individual images (Ctrl+Click for multiple)"
 
         text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
 
+        # Calculate center positions
+        msg1_width = len(msg1) * SlideshowConstants.TEXT_SIZE.value * 0.6
+        msg2_width = len(msg2) * (SlideshowConstants.TEXT_SIZE.value - 4) * 0.6
+        msg3_width = len(msg3) * (SlideshowConstants.TEXT_SIZE.value - 4) * 0.6
+
+        x1 = self.preview_x + (self.preview_width - msg1_width) // 2
+        x2 = self.preview_x + (self.preview_width - msg2_width) // 2
+        x3 = self.preview_x + (self.preview_width - msg3_width) // 2
+
+        y1 = self.preview_y + self.preview_height // 2 - 40
+        y2 = y1 + 40
+        y3 = y2 + 25
+
+        # Draw main message
         self.text_renderer.draw_text_over_image(
-            text=msg,
-            x_px=x,
-            y_px=y,
+            text=msg1,
+            x_px=x1,
+            y_px=y1,
             screen_w=ViewConstants.WINDOW_WIDTH.value,
             screen_h=ViewConstants.WINDOW_HEIGHT.value,
             color=text_color_255
+        )
+
+        # Draw helper text in lighter color
+        helper_color = tuple(int(c * 255) for c in (0.5, 0.5, 0.5, 1))
+
+        self.text_renderer.draw_text_over_image(
+            text=msg2,
+            x_px=x2,
+            y_px=y2,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=helper_color
+        )
+
+        self.text_renderer.draw_text_over_image(
+            text=msg3,
+            x_px=x3,
+            y_px=y3,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=helper_color
         )
 
     def draw_controls(self):
@@ -184,10 +217,10 @@ class SlideshowView:
         self.draw_button(f"BG: {self.background_mode.value}", button_x, button_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        self.draw_button("Load Folder", button_x, button_y)
+        self.draw_button("All from Folder", button_x, button_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        self.draw_button("Load Files", button_x, button_y)
+        self.draw_button("Pick Files", button_x, button_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button("Export Video", button_x, button_y)
@@ -367,11 +400,12 @@ class SlideshowView:
         root.withdraw()
 
         file_paths = filedialog.askopenfilenames(
-            title="Select Images",
+            title="Select Images (Ctrl+Click for multiple, Ctrl+A for all)",
             filetypes=[
                 ("Image files", "*.jpg *.jpeg *.png *.bmp"),
                 ("JPEG files", "*.jpg *.jpeg"),
                 ("PNG files", "*.png"),
+                ("BMP files", "*.bmp"),
                 ("All files", "*.*")
             ]
         )
