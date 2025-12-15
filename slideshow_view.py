@@ -376,16 +376,22 @@ class SlideshowView:
         """Handle dropped files/folders."""
         from pathlib import Path
 
+        logger.info(f"Files dropped: {paths}")
+
         if not paths:
+            logger.warning("No paths received in drop")
             return
 
         if len(paths) == 1:
             path = Path(paths[0])
+            logger.info(f"Single path dropped: {path}, is_dir: {path.is_dir()}, is_file: {path.is_file()}")
+
             if path.is_dir():
                 self.image_loader.load_from_folder(str(path))
             elif path.is_file():
                 self.image_loader.load_from_files([str(path)])
         else:
+            logger.info(f"Multiple paths dropped: {len(paths)} files")
             self.image_loader.load_from_files([str(p) for p in paths])
 
         logger.info(f"Loaded {self.image_loader.get_image_count()} images from dropped files")

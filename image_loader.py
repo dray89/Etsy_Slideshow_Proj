@@ -40,10 +40,19 @@ class ImageLoader:
         """Load specific image files."""
         self.clear_images()
 
+        logger.info(f"Attempting to load {len(file_paths)} files")
+
         for file_path in file_paths:
             path = Path(file_path)
+            logger.info(f"Checking file: {path}, exists: {path.exists()}, suffix: {path.suffix.lower()}")
+
             if path.exists() and path.suffix.lower() in SlideshowConstants.IMAGE_EXTENSIONS.value:
                 self.image_paths.append(path)
+                logger.info(f"Added image: {path}")
+            else:
+                logger.warning(f"Skipped file: {path} (exists: {path.exists()}, valid extension: {path.suffix.lower() in SlideshowConstants.IMAGE_EXTENSIONS.value})")
+
+        logger.info(f"Total images loaded: {len(self.image_paths)}")
 
         if self.shuffle_enabled:
             random.shuffle(self.image_paths)
