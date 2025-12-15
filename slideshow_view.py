@@ -34,9 +34,9 @@ class SlideshowView:
         self.last_frame_time = time.time()
 
         self.preview_x = ViewConstants.CARD_X.value + 20
-        self.preview_y = ViewConstants.CARD_Y.value + 60
+        self.preview_y = ViewConstants.CARD_Y.value + 50
         self.preview_width = ViewConstants.CARD_WIDTH.value - 40
-        self.preview_height = ViewConstants.CARD_HEIGHT.value - SlideshowConstants.CONTROL_PANEL_HEIGHT.value - 80
+        self.preview_height = ViewConstants.CARD_HEIGHT.value - SlideshowConstants.CONTROL_PANEL_HEIGHT.value - 70
 
         self.transition_type = TransitionType.NONE
         self.transition_duration = TransitionConstants.DEFAULT_DURATION.value

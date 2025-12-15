@@ -9,10 +9,10 @@ class ViewConstants(Enum):
     # Window dimensions (source of truth)
     WINDOW_WIDTH = 1200
     WINDOW_HEIGHT = 900
-    SIDEBAR_WIDTH = 250
+    SIDEBAR_WIDTH = 0
 
     # Layout calculations
-    BORDER_SIZE = 20
+    BORDER_SIZE = 40
     BG_WIDTH = WINDOW_WIDTH - SIDEBAR_WIDTH
 
     # Card dimensions (same calculation for all views)

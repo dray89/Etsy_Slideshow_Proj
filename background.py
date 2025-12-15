@@ -12,7 +12,7 @@ class BackgroundConstants(Enum):
     BG_WIDTH = WINDOW_WIDTH
 
     # Card layout (white card on top of background)
-    BORDER_SIZE = 20  # Border around the white card
+    BORDER_SIZE = 40  # Border around the white card
     CARD_X = BORDER_SIZE
     CARD_Y = BORDER_SIZE
     CARD_WIDTH = BG_WIDTH - (BORDER_SIZE * 2)
