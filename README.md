@@ -5,7 +5,9 @@ A desktop application for creating and exporting video slideshows from JPEG imag
 ## Features
 
 ### Image Management
-- Load images from folder or individual files
+- **Load Folder** - Browse and select a folder containing images
+- **Load Files** - Select individual image files
+- **Drag & Drop** - Drag files or folders directly onto the window
 - Supports JPEG, PNG, and BMP formats
 - Preview images in real-time slideshow
 - Shuffle mode for random playback
@@ -66,13 +68,18 @@ python app.py
 - **Shuffle: ON/OFF** - Toggle random playback order
 - **Loop: ON/OFF** - Toggle continuous playback
 - **BG: White/Black** - Toggle background color
-- **Load Folder** - Select folder containing images
+- **Load Folder** - Browse and select folder containing images
+- **Load Files** - Select individual image files
 - **Export Video** - Export slideshow to MP4
 - **FPS: N** - Current playback speed
+- **Drag & Drop** - Drop image files or folders directly onto the window
 
 ### Exporting Videos
 
-1. Load your images using "Load Folder" button
+1. Load your images:
+   - Click "Load Folder" to browse for a folder
+   - Click "Load Files" to select individual files
+   - Drag and drop files or folders onto the window
 2. Adjust FPS to desired speed (1-30)
 3. Toggle background color if needed
 4. Click "Export Video"

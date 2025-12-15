@@ -350,3 +350,19 @@ def set_clipboard_string(window: Any, string: str) -> None:
         glfw.set_clipboard_string(window, string)
     except Exception:
         pass
+
+def set_drop_callback(window: Any, callback: Any) -> None:
+    """Set the file drop callback for the specified window.
+
+    Parameters
+    ----------
+    window : Any
+        The window whose callback to set.
+    callback : Any
+        The new callback function, or None to remove the current callback.
+
+    Notes
+    -----
+    The callback function receives the window and a list of file paths.
+    """
+    glfw.set_drop_callback(window, callback)

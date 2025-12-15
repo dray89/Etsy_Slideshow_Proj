@@ -187,6 +187,9 @@ class SlideshowView:
         self.draw_button("Load Folder", button_x, button_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
+        self.draw_button("Load Files", button_x, button_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
         self.draw_button("Export Video", button_x, button_y)
 
         fps_label_x = button_x + SlideshowConstants.BUTTON_WIDTH.value + 20
@@ -301,6 +304,11 @@ class SlideshowView:
 
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
         if self.is_button_clicked(x, y, button_x, button_y):
+            self.load_files()
+            return
+
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, button_y):
             self.export_video()
             return
 
@@ -339,6 +347,48 @@ class SlideshowView:
             logger.info(f"Loaded {self.image_loader.get_image_count()} images")
 
         root.destroy()
+
+    def load_files(self):
+        """Load individual image files."""
+        import tkinter as tk
+        from tkinter import filedialog
+
+        root = tk.Tk()
+        root.withdraw()
+
+        file_paths = filedialog.askopenfilenames(
+            title="Select Images",
+            filetypes=[
+                ("Image files", "*.jpg *.jpeg *.png *.bmp"),
+                ("JPEG files", "*.jpg *.jpeg"),
+                ("PNG files", "*.png"),
+                ("All files", "*.*")
+            ]
+        )
+
+        if file_paths:
+            self.image_loader.load_from_files(list(file_paths))
+            logger.info(f"Loaded {self.image_loader.get_image_count()} images")
+
+        root.destroy()
+
+    def handle_file_drop(self, paths):
+        """Handle dropped files/folders."""
+        from pathlib import Path
+
+        if not paths:
+            return
+
+        if len(paths) == 1:
+            path = Path(paths[0])
+            if path.is_dir():
+                self.image_loader.load_from_folder(str(path))
+            elif path.is_file():
+                self.image_loader.load_from_files([str(path)])
+        else:
+            self.image_loader.load_from_files([str(p) for p in paths])
+
+        logger.info(f"Loaded {self.image_loader.get_image_count()} images from dropped files")
 
     def export_video(self):
         """Export video."""

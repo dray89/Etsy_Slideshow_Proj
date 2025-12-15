@@ -27,6 +27,7 @@ class SlideshowApp:
         """Set up GLFW callbacks."""
         glfw.set_mouse_button_callback(self.window.window, self.on_mouse_button)
         glfw.set_key_callback(self.window.window, self.on_key)
+        glfw.set_drop_callback(self.window.window, self.on_file_drop)
 
     def on_mouse_button(self, window, button, action, mods):
         """Handle mouse button events."""
@@ -60,6 +61,10 @@ class SlideshowApp:
 
             elif key == ord('-') or key == ord('_'):
                 self.slideshow_view.adjust_fps(-1)
+
+    def on_file_drop(self, window, paths):
+        """Handle file drop events."""
+        self.slideshow_view.handle_file_drop(paths)
 
     def draw(self):
         """Draw the application."""
