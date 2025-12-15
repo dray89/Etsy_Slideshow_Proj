@@ -87,7 +87,7 @@ def main():
         app = SlideshowApp()
         app.run()
     except Exception as e:
-        logger.log(f"Application error: {e}")
+        logger.error(f"Application error", exception=e)
         sys.exit(1)
 
 

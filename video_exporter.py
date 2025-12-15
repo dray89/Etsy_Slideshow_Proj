@@ -44,7 +44,7 @@ class VideoExporter:
     def export_video(self, image_paths: List[Path], output_path: str):
         """Export images to MP4 video."""
         if not image_paths:
-            logger.log("No images to export")
+            logger.warning("No images to export")
             return False
 
         try:
@@ -71,7 +71,7 @@ class VideoExporter:
             return success
 
         except Exception as e:
-            logger.log(f"Error exporting video: {e}")
+            logger.error(f"Error exporting video", exception=e)
             return False
 
     def prepare_frame(self, img_path: Path, target_width: int, target_height: int) -> Image.Image:
@@ -143,17 +143,17 @@ class VideoExporter:
             result = subprocess.run(cmd, capture_output=True, text=True)
 
             if result.returncode == 0:
-                logger.log(f"Video exported successfully to {output_path}")
+                logger.info(f"Video exported successfully to {output_path}")
                 return True
             else:
-                logger.log(f"FFmpeg error: {result.stderr}")
+                logger.error(f"FFmpeg error: {result.stderr}")
                 return False
 
         except FileNotFoundError:
-            logger.log("FFmpeg not found. Please install FFmpeg to export videos.")
+            logger.error("FFmpeg not found. Please install FFmpeg to export videos.")
             return False
         except Exception as e:
-            logger.log(f"Error running FFmpeg: {e}")
+            logger.error(f"Error running FFmpeg", exception=e)
             return False
 
     def cleanup_temp_dir(self, temp_dir: str):
@@ -162,4 +162,4 @@ class VideoExporter:
             import shutil
             shutil.rmtree(temp_dir)
         except Exception as e:
-            logger.log(f"Error cleaning up temp directory: {e}")
+            logger.warning(f"Error cleaning up temp directory", exception=e)

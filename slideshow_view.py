@@ -65,12 +65,15 @@ class SlideshowView:
         title_x = ViewConstants.CARD_X.value + 20
         title_y = ViewConstants.CARD_Y.value + 20
 
-        self.text_renderer.render(
-            "Art Slideshow Studio",
-            title_x,
-            title_y,
-            SlideshowConstants.TITLE_SIZE.value,
-            SlideshowConstants.TEXT_COLOR.value
+        text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
+
+        self.text_renderer.draw_text_over_image(
+            text="Art Slideshow Studio",
+            x_px=title_x,
+            y_px=title_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=text_color_255
         )
 
     def draw_preview_area(self):
@@ -133,7 +136,7 @@ class SlideshowView:
             )
 
         except Exception as e:
-            logger.log(f"Error drawing image: {e}")
+            logger.error(f"Error drawing image", exception=e)
 
     def draw_no_image_message(self):
         """Draw message when no images are loaded."""
@@ -143,12 +146,15 @@ class SlideshowView:
         x = self.preview_x + (self.preview_width - text_width) // 2
         y = self.preview_y + self.preview_height // 2
 
-        self.text_renderer.render(
-            msg,
-            x,
-            y,
-            SlideshowConstants.TEXT_SIZE.value,
-            SlideshowConstants.TEXT_COLOR.value
+        text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
+
+        self.text_renderer.draw_text_over_image(
+            text=msg,
+            x_px=x,
+            y_px=y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=text_color_255
         )
 
     def draw_controls(self):
@@ -186,12 +192,15 @@ class SlideshowView:
         fps_label_x = button_x + SlideshowConstants.BUTTON_WIDTH.value + 20
         fps_label_y = button_y + 15
 
-        self.text_renderer.render(
-            f"FPS: {self.current_fps}",
-            fps_label_x,
-            fps_label_y,
-            SlideshowConstants.TEXT_SIZE.value,
-            SlideshowConstants.TEXT_COLOR.value
+        text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
+
+        self.text_renderer.draw_text_over_image(
+            text=f"FPS: {self.current_fps}",
+            x_px=fps_label_x,
+            y_px=fps_label_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=text_color_255
         )
 
     def draw_button(self, label: str, x: int, y: int):
@@ -207,12 +216,15 @@ class SlideshowView:
         text_x = x + 10
         text_y = y + 12
 
-        self.text_renderer.render(
-            label,
-            text_x,
-            text_y,
-            SlideshowConstants.TEXT_SIZE.value,
-            SlideshowConstants.BUTTON_TEXT_COLOR.value
+        button_text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.BUTTON_TEXT_COLOR.value)
+
+        self.text_renderer.draw_text_over_image(
+            text=label,
+            x_px=text_x,
+            y_px=text_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=button_text_color_255
         )
 
     def draw_info_text(self):
@@ -225,12 +237,15 @@ class SlideshowView:
 
         info_text = f"Image {self.image_loader.current_index + 1} / {self.image_loader.get_image_count()}"
 
-        self.text_renderer.render(
-            info_text,
-            info_x,
-            info_y,
-            SlideshowConstants.TEXT_SIZE.value,
-            SlideshowConstants.TEXT_COLOR.value
+        text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
+
+        self.text_renderer.draw_text_over_image(
+            text=info_text,
+            x_px=info_x,
+            y_px=info_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=text_color_255
         )
 
     def update_slideshow(self):
@@ -321,14 +336,14 @@ class SlideshowView:
 
         if folder_path:
             self.image_loader.load_from_folder(folder_path)
-            logger.log(f"Loaded {self.image_loader.get_image_count()} images")
+            logger.info(f"Loaded {self.image_loader.get_image_count()} images")
 
         root.destroy()
 
     def export_video(self):
         """Export video."""
         if self.image_loader.get_image_count() == 0:
-            logger.log("No images to export")
+            logger.warning("No images to export")
             return
 
         import tkinter as tk
@@ -348,9 +363,9 @@ class SlideshowView:
             success = self.video_exporter.export_video(self.image_loader.image_paths, output_path)
 
             if success:
-                logger.log("Video exported successfully!")
+                logger.info("Video exported successfully!")
             else:
-                logger.log("Video export failed")
+                logger.error("Video export failed")
 
         root.destroy()
 

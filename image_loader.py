@@ -124,7 +124,7 @@ class ImageLoader:
             return texture_id
 
         except Exception as e:
-            logger.log(f"Error loading image {current_path}: {e}")
+            logger.error(f"Error loading image {current_path}", exception=e)
             return None
 
     def toggle_shuffle(self):
