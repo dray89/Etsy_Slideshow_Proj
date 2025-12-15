@@ -43,8 +43,8 @@ class SlideshowView:
         self.transition_to_index = 0
 
         transition_options = [t.value for t in TransitionType]
-        dropdown_x = self.preview_x
-        dropdown_y = self.preview_y + self.preview_height + 155
+        dropdown_x = self.preview_x + (5 * (SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value)) + 10
+        dropdown_y = self.preview_y + self.preview_height + 30
         self.transition_dropdown = Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
 
     def draw(self):
@@ -433,8 +433,8 @@ class SlideshowView:
 
     def draw_transition_selector(self):
         """Draw transition selector dropdown."""
-        label_x = self.transition_dropdown.x
-        label_y = self.transition_dropdown.y - 25
+        label_x = self.transition_dropdown.x - 90
+        label_y = self.transition_dropdown.y + 12
 
         text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
 

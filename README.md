@@ -77,6 +77,7 @@ python app.py
 - **Next** - Go to next image
 - **Shuffle: ON/OFF** - Toggle random playback order
 - **Loop: ON/OFF** - Toggle continuous playback
+- **Transition:** Dropdown - Select transition effect (None, Fade, Crossfade, Slide Left/Right/Up/Down)
 
 **Row 2 (File Management):**
 - **BG: White/Black** - Toggle background color
@@ -88,9 +89,7 @@ python app.py
 - **FPS: N** - Current playback speed display
 - **+** button - Increase playback speed
 
-**Transition Selector:**
-- **Transition:** Dropdown menu below the control panel
-- Select from: None, Fade, Crossfade, Slide Left, Slide Right, Slide Up, Slide Down
+**Transition Effects:**
 - Transitions work in both preview playback and video export
 - Transition duration: 0.5 seconds (default)
 
