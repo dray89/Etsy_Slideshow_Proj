@@ -1,16 +1,15 @@
 from enum import Enum
 import gl_wrapper as gl
-from helpers import draw_texture, draw_card_with_shadow, resource_path
-from menu import MenuConstants
-from gui import AppWindowConstants
+from helpers import draw_texture, draw_card_with_shadow
+from view_constants import ViewConstants
 from PIL import Image
 
 class BackgroundConstants(Enum):
     """Background configuration constants."""
     # Layout
-    SIDEBAR_WIDTH = MenuConstants.WIDTH.value
-    WINDOW_WIDTH = AppWindowConstants.WINDOW_WIDTH.value
-    WINDOW_HEIGHT = AppWindowConstants.WINDOW_HEIGHT.value
+    SIDEBAR_WIDTH = ViewConstants.SIDEBAR_WIDTH.value
+    WINDOW_WIDTH = ViewConstants.WINDOW_WIDTH.value
+    WINDOW_HEIGHT = ViewConstants.WINDOW_HEIGHT.value
     BG_WIDTH = WINDOW_WIDTH - SIDEBAR_WIDTH
 
     # Card layout (white card on top of background)

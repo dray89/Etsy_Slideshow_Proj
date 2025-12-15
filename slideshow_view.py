@@ -10,6 +10,7 @@ from view_constants import ViewConstants
 from async_logger import AsyncLogger
 from helpers import draw_rect, draw_texture, draw_rect_outline
 from dropdown import Dropdown
+from background import Background
 import numpy as np
 from PIL import Image as PILImage
 
@@ -58,15 +59,15 @@ class SlideshowView:
 
         background_path = Path(__file__).resolve().parent / "assets" / "background.png"
         if background_path.exists():
-            self.background_texture, self.background_image = gl.load_texture(str(background_path), True)
+            self.background = Background(str(background_path))
         else:
-            self.background_texture = None
-            self.background_image = None
+            self.background = None
 
     def draw(self):
         """Draw the slideshow view."""
-        self.draw_background()
-        self.draw_card()
+        if self.background:
+            self.background.draw()
+
         self.draw_title()
         self.draw_preview_area()
         self.draw_current_image()
@@ -77,31 +78,6 @@ class SlideshowView:
 
         if self.is_exporting:
             self.draw_export_progress()
-
-    def draw_background(self):
-        """Draw window background."""
-        if self.background_texture:
-            draw_texture(
-                self.background_texture,
-                ViewConstants.SIDEBAR_WIDTH.value,
-                0,
-                ViewConstants.BG_WIDTH.value,
-                ViewConstants.WINDOW_HEIGHT.value
-            )
-
-    def draw_card(self):
-        """Draw the main card background."""
-        card_x = ViewConstants.CARD_X.value
-        card_y = ViewConstants.CARD_Y.value
-        card_w = ViewConstants.CARD_WIDTH.value
-        card_h = ViewConstants.CARD_HEIGHT.value
-
-        for i in range(ViewConstants.SHADOW_LAYERS.value):
-            offset = (ViewConstants.SHADOW_LAYERS.value - i) * 2
-            shadow_color = ViewConstants.SHADOW_COLOR.value[:3] + (0.1 * (i + 1),)
-            draw_rect(card_x + offset, card_y + offset, card_w, card_h, shadow_color)
-
-        draw_rect(card_x, card_y, card_w, card_h, ViewConstants.CARD_BG.value)
 
     def draw_title(self):
         """Draw the title text."""
