@@ -39,7 +39,7 @@ class ViewManager:
 
         view = getattr(self.view_classes, view_name).value
 
-        self.views[view_name] = view(background=self.background)
+        self.views[view_name] = view()
         self.current_view_name = view_name
 
     def get_current_view(self) -> Any:
