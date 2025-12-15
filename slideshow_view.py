@@ -114,16 +114,24 @@ class SlideshowView:
             img = Image.open(current_path)
             img_width, img_height = img.size
 
+            # Add padding to ensure image doesn't touch edges
+            padding = 20
+            max_width = self.preview_width - (padding * 2)
+            max_height = self.preview_height - (padding * 2)
+
             aspect_ratio = img_width / img_height
-            preview_ratio = self.preview_width / self.preview_height
+            preview_ratio = max_width / max_height
 
             if aspect_ratio > preview_ratio:
-                draw_width = self.preview_width
-                draw_height = int(self.preview_width / aspect_ratio)
+                # Image is wider - fit to width
+                draw_width = max_width
+                draw_height = int(max_width / aspect_ratio)
             else:
-                draw_height = self.preview_height
-                draw_width = int(self.preview_height * aspect_ratio)
+                # Image is taller - fit to height
+                draw_height = max_height
+                draw_width = int(max_height * aspect_ratio)
 
+            # Center the image in the preview area
             x_offset = (self.preview_width - draw_width) // 2
             y_offset = (self.preview_height - draw_height) // 2
 
@@ -294,6 +302,7 @@ class SlideshowView:
         if self.image_loader.get_image_count() == 0:
             return
 
+        # Draw image counter in top right
         info_y = ViewConstants.CARD_Y.value + 20
         info_x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value - 200
 
@@ -309,6 +318,27 @@ class SlideshowView:
             screen_h=ViewConstants.WINDOW_HEIGHT.value,
             color=text_color_255
         )
+
+        # Draw filename below preview area
+        current_path = self.image_loader.get_current_image()
+        if current_path:
+            filename = current_path.name
+            filename_y = self.preview_y + self.preview_height + 5
+            filename_x = self.preview_x + 10
+
+            # Truncate filename if too long
+            max_chars = 80
+            if len(filename) > max_chars:
+                filename = filename[:max_chars-3] + "..."
+
+            self.text_renderer.draw_text_over_image(
+                text=filename,
+                x_px=filename_x,
+                y_px=filename_y,
+                screen_w=ViewConstants.WINDOW_WIDTH.value,
+                screen_h=ViewConstants.WINDOW_HEIGHT.value,
+                color=text_color_255
+            )
 
     def update_slideshow(self):
         """Update slideshow playback."""
