@@ -216,6 +216,16 @@ class SlideshowView:
             SlideshowConstants.BUTTON_COLOR.value
         )
 
+        border_color = (0.7, 0.7, 0.7, 1)
+        draw_rect_outline(
+            x,
+            y,
+            SlideshowConstants.BUTTON_WIDTH.value,
+            SlideshowConstants.BUTTON_HEIGHT.value,
+            1,
+            border_color
+        )
+
         text_x = x + 10
         text_y = y + 12
 
@@ -366,9 +376,16 @@ class SlideshowView:
             ]
         )
 
+        logger.info(f"File dialog returned {len(file_paths) if file_paths else 0} files")
+
         if file_paths:
-            self.image_loader.load_from_files(list(file_paths))
-            logger.info(f"Loaded {self.image_loader.get_image_count()} images")
+            file_list = list(file_paths)
+            logger.info(f"Converting to list: {len(file_list)} files")
+            logger.info(f"First few files: {file_list[:3]}")
+
+            self.image_loader.load_from_files(file_list)
+            logger.info(f"After loading - image count: {self.image_loader.get_image_count()}")
+            logger.info(f"Current index: {self.image_loader.current_index}")
 
         root.destroy()
 

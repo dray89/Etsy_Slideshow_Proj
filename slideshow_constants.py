@@ -32,9 +32,9 @@ class SlideshowConstants(Enum):
     TITLE_SIZE = 24
 
     TEXT_COLOR = (0.2, 0.2, 0.2, 1)
-    BUTTON_COLOR = (0.3, 0.7, 0.6, 1)
-    BUTTON_HOVER_COLOR = (0.4, 0.8, 0.7, 1)
-    BUTTON_TEXT_COLOR = (1, 1, 1, 1)
+    BUTTON_COLOR = (0.95, 0.95, 0.95, 1)
+    BUTTON_HOVER_COLOR = (0.85, 0.85, 0.85, 1)
+    BUTTON_TEXT_COLOR = (0.2, 0.2, 0.2, 1)
 
     SLIDER_TRACK_COLOR = (0.8, 0.8, 0.8, 1)
     SLIDER_THUMB_COLOR = (0.3, 0.7, 0.6, 1)
