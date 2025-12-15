@@ -44,7 +44,7 @@ class SlideshowView:
 
         transition_options = [t.value for t in TransitionType]
         dropdown_x = self.preview_x
-        dropdown_y = self.preview_y + self.preview_height + 90
+        dropdown_y = self.preview_y + self.preview_height + 155
         self.transition_dropdown = Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
 
     def draw(self):
