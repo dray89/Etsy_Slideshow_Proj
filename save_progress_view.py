@@ -14,8 +14,6 @@ class SaveProgressView:
 
     def draw(self):
         """Draw save progress overlay."""
-        overlay_color = (0, 0, 0, 0.8)
-        draw_rect(0, 0, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, overlay_color)
 
         text_color_255 = (255, 255, 255, 255)
 
