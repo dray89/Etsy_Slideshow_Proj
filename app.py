@@ -5,6 +5,7 @@ import gl_wrapper as gl
 from gui import AppWindow
 from slideshow_view import SlideshowView
 from icon import Icon
+from background import Background
 from async_logger import AsyncLogger
 
 logger = AsyncLogger(app_name="Art Slideshow Studio")
@@ -16,6 +17,13 @@ class SlideshowApp:
     def __init__(self):
         """Initialize the application."""
         self.window = AppWindow()
+
+        background_path = Path(__file__).resolve().parent / "assets" / "background.png"
+        if background_path.exists():
+            self.background = Background(str(background_path))
+        else:
+            self.background = None
+
         self.slideshow_view = SlideshowView()
         self.setup_callbacks()
 
@@ -73,6 +81,9 @@ class SlideshowApp:
         """Draw the application."""
         if not self.window.prepare_frame():
             return
+
+        if self.background:
+            self.background.draw()
 
         self.slideshow_view.draw()
         glfw.swap_buffers(self.window.window)
