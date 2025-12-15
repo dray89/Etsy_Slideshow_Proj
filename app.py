@@ -7,7 +7,7 @@ from slideshow_view import SlideshowView
 from icon import Icon
 from async_logger import AsyncLogger
 
-logger = AsyncLogger()
+logger = AsyncLogger(app_name="Art Slideshow Studio")
 
 
 class SlideshowApp:

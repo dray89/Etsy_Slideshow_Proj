@@ -10,7 +10,7 @@ from view_constants import ViewConstants
 from async_logger import AsyncLogger
 from helpers import draw_rect, draw_texture, draw_rect_outline
 
-logger = AsyncLogger()
+logger = AsyncLogger(app_name="Art Slideshow Studio")
 
 
 class SlideshowView:

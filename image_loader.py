@@ -7,7 +7,7 @@ from slideshow_constants import SlideshowConstants
 import gl_wrapper as gl
 from async_logger import AsyncLogger
 
-logger = AsyncLogger()
+logger = AsyncLogger(app_name="Art Slideshow Studio")
 
 
 class ImageLoader:

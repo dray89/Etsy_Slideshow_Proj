@@ -7,7 +7,7 @@ from async_logger import AsyncLogger
 import tempfile
 import os
 
-logger = AsyncLogger()
+logger = AsyncLogger(app_name="Art Slideshow Studio")
 
 
 class VideoExporter:
