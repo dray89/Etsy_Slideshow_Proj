@@ -52,6 +52,8 @@ class SlideshowView:
         self.is_previewing = False
         self.video_capture = None
         self.video_frame_texture = None
+        self.video_frame_width = 0
+        self.video_frame_height = 0
         self.last_video_frame_time = time.time()
 
     def draw(self):
@@ -195,17 +197,22 @@ class SlideshowView:
 
                     if ret:
                         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                        pil_image = PILImage.fromarray(frame_rgb)
+
+                        frame_rgba = np.zeros((frame_rgb.shape[0], frame_rgb.shape[1], 4), dtype=np.uint8)
+                        frame_rgba[:, :, :3] = frame_rgb
+                        frame_rgba[:, :, 3] = 255
 
                         if self.video_frame_texture:
                             gl.delete_texture(self.video_frame_texture)
 
-                        self.video_frame_texture = gl.create_texture_from_pil(pil_image)
+                        self.video_frame_texture = gl.load_texture_from_array(frame_rgba)
+                        self.video_frame_width = frame_rgba.shape[1]
+                        self.video_frame_height = frame_rgba.shape[0]
 
                         self.last_video_frame_time = current_time
 
                 if self.video_frame_texture:
-                    img_width, img_height = pil_image.size if 'pil_image' in locals() else (self.preview_width, self.preview_height)
+                    img_width, img_height = self.video_frame_width, self.video_frame_height
 
                     padding = 20
                     max_width = self.preview_width - (padding * 2)
