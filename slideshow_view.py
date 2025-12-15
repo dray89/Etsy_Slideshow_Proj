@@ -499,7 +499,7 @@ class SlideshowView:
         draw_texture(texture_from, *params_from)
 
         gl.enable(gl.GLConstants.BLEND)
-        gl.blend_func(gl.GLConstants.SRC_ALPHA, gl.GLConstants.ONE_MINUS_SRC_ALPHA)
+        gl.blend(gl.GLConstants.SRC_ALPHA, gl.GLConstants.ONE_MINUS_SRC_ALPHA)
 
         alpha_to = progress
         gl.color_4f(alpha_to, alpha_to, alpha_to, alpha_to)
