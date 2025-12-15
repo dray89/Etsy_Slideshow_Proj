@@ -79,14 +79,23 @@ class SlideshowView:
             self.draw_export_progress()
 
     def draw_background(self):
-        """Draw window background."""
-        if self.background_texture:
+        """Draw window background centered behind card."""
+        if self.background_texture and self.background_image:
+            bg_width = self.background_image.width
+            bg_height = self.background_image.height
+
+            card_center_x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value // 2
+            card_center_y = ViewConstants.CARD_Y.value + ViewConstants.CARD_HEIGHT.value // 2
+
+            bg_x = card_center_x - bg_width // 2
+            bg_y = card_center_y - bg_height // 2
+
             draw_texture(
                 self.background_texture,
-                0,
-                0,
-                ViewConstants.WINDOW_WIDTH.value,
-                ViewConstants.WINDOW_HEIGHT.value
+                bg_x,
+                bg_y,
+                bg_width,
+                bg_height
             )
 
     def draw_card(self):
