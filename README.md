@@ -114,7 +114,9 @@ python app.py
 3. **Export:**
    - Click "Export Video"
    - Choose save location
+   - Monitor progress bar showing export status
    - Wait for export to complete (transitions will add extra frames to video)
+   - Export runs in background - you can see real-time progress
 
 ## Use Cases
 
@@ -148,8 +150,13 @@ etsy_proj/
 └── async_logger.py           # Logging system
 ```
 
+## Known Limitations
+
+- **Preview vs Export Rendering**: The preview uses OpenGL rendering while video export uses PIL (Python Imaging Library). While the transitions are designed to match as closely as possible, there may be minor visual differences between preview and exported video. The export represents the final output.
+
 ## Future Enhancements
 
+- Unify preview and export rendering pipelines for exact matching
 - Drag-and-drop file support
 - Custom text overlay with font selection
 - Multiple watermark positions

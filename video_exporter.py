@@ -22,6 +22,7 @@ class VideoExporter:
         self.background_color = (255, 255, 255)
         self.transition_type = TransitionType.NONE
         self.transition_duration = TransitionConstants.DEFAULT_DURATION.value
+        self.progress_callback = None
 
     def set_export_format(self, fmt: ExportFormat):
         """Set the export video format."""
@@ -69,8 +70,13 @@ class VideoExporter:
                 height = SlideshowConstants.EXPORT_9_16_HEIGHT.value
 
             frame_counter = 0
+            total_images = len(image_paths)
 
             for idx, img_path in enumerate(image_paths):
+                if self.progress_callback:
+                    progress = (idx / total_images) * 100
+                    self.progress_callback(f"Processing image {idx + 1}/{total_images}", progress)
+
                 frame = self.prepare_frame(img_path, width, height)
                 frame_path = frame_dir / f"frame_{frame_counter:05d}.png"
                 frame.save(frame_path)
@@ -89,9 +95,15 @@ class VideoExporter:
                         trans_frame.save(frame_path)
                         frame_counter += 1
 
+            if self.progress_callback:
+                self.progress_callback("Encoding video with FFmpeg...", 100)
+
             success = self.run_ffmpeg(frame_dir, output_path, self.fps)
 
             self.cleanup_temp_dir(temp_dir)
+
+            if self.progress_callback:
+                self.progress_callback("Export complete!", 100)
 
             return success
 

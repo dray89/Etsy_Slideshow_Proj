@@ -47,6 +47,10 @@ class SlideshowView:
         dropdown_y = self.preview_y + self.preview_height + 30
         self.transition_dropdown = Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
 
+        self.export_progress = 0
+        self.export_message = ""
+        self.is_exporting = False
+
     def draw(self):
         """Draw the slideshow view."""
         self.draw_card()
@@ -57,6 +61,9 @@ class SlideshowView:
         self.draw_info_text()
         self.draw_transition_selector()
         self.transition_dropdown.draw_list()
+
+        if self.is_exporting:
+            self.draw_export_progress()
 
         if self.is_playing:
             self.update_slideshow()
@@ -434,6 +441,53 @@ class SlideshowView:
     def draw_transition_selector(self):
         """Draw transition selector dropdown."""
         self.transition_dropdown.draw()
+
+    def draw_export_progress(self):
+        """Draw export progress overlay."""
+        overlay_color = (0, 0, 0, 0.8)
+        draw_rect(0, 0, ViewConstants.WINDOW_WIDTH.value, ViewConstants.WINDOW_HEIGHT.value, overlay_color)
+
+        text_color_255 = (255, 255, 255, 255)
+
+        msg_y = ViewConstants.WINDOW_HEIGHT.value // 2 - 60
+        msg_x = ViewConstants.WINDOW_WIDTH.value // 2 - 150
+
+        self.text_renderer.draw_text_over_image(
+            text=self.export_message,
+            x_px=msg_x,
+            y_px=msg_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=text_color_255
+        )
+
+        bar_width = 400
+        bar_height = 30
+        bar_x = (ViewConstants.WINDOW_WIDTH.value - bar_width) // 2
+        bar_y = msg_y + 40
+
+        bar_bg = (0.3, 0.3, 0.3, 1)
+        draw_rect(bar_x, bar_y, bar_width, bar_height, bar_bg)
+
+        progress_width = int((self.export_progress / 100.0) * bar_width)
+        bar_fill = (0.3, 0.7, 0.6, 1)
+        draw_rect(bar_x, bar_y, progress_width, bar_height, bar_fill)
+
+        border_color = (0.7, 0.7, 0.7, 1)
+        draw_rect_outline(bar_x, bar_y, bar_width, bar_height, 2, border_color)
+
+        percent_text = f"{int(self.export_progress)}%"
+        percent_x = bar_x + bar_width // 2 - 20
+        percent_y = bar_y + 7
+
+        self.text_renderer.draw_text_over_image(
+            text=percent_text,
+            x_px=percent_x,
+            y_px=percent_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=text_color_255
+        )
 
     def get_image_draw_params(self, img_path):
         """Calculate image draw parameters."""
@@ -837,6 +891,11 @@ class SlideshowView:
 
         logger.info(f"Loaded {self.image_loader.get_image_count()} images from dropped files")
 
+    def update_export_progress(self, message, progress):
+        """Update export progress."""
+        self.export_message = message
+        self.export_progress = progress
+
     def export_video(self):
         """Export video."""
         if self.image_loader.get_image_count() == 0:
@@ -845,6 +904,7 @@ class SlideshowView:
 
         import tkinter as tk
         from tkinter import filedialog
+        import threading
 
         root = tk.Tk()
         root.withdraw()
@@ -855,17 +915,33 @@ class SlideshowView:
             filetypes=[("MP4 files", "*.mp4")]
         )
 
+        root.destroy()
+
         if output_path:
+            self.is_exporting = True
+            self.export_progress = 0
+            self.export_message = "Starting export..."
+
             self.video_exporter.set_fps(self.current_fps)
             self.video_exporter.set_transition(self.transition_type, self.transition_duration)
-            success = self.video_exporter.export_video(self.image_loader.image_paths, output_path)
+            self.video_exporter.progress_callback = self.update_export_progress
 
-            if success:
-                logger.info("Video exported successfully!")
-            else:
-                logger.error("Video export failed")
+            def export_thread():
+                success = self.video_exporter.export_video(self.image_loader.image_paths, output_path)
 
-        root.destroy()
+                import time
+                time.sleep(1)
+
+                self.is_exporting = False
+
+                if success:
+                    logger.info("Video exported successfully!")
+                else:
+                    logger.error("Video export failed")
+
+            thread = threading.Thread(target=export_thread)
+            thread.daemon = True
+            thread.start()
 
     def adjust_fps(self, delta: int):
         """Adjust FPS value."""
