@@ -56,6 +56,13 @@ class SlideshowView:
         self.video_frame_height = 0
         self.last_video_frame_time = time.time()
 
+        background_path = Path(__file__).resolve().parent / "assets" / "background.png"
+        if background_path.exists():
+            self.background_texture, self.background_image = gl.load_texture(str(background_path), False)
+        else:
+            self.background_texture = None
+            self.background_image = None
+
     def draw(self):
         """Draw the slideshow view."""
         self.draw_card()
@@ -102,15 +109,24 @@ class SlideshowView:
 
     def draw_preview_area(self):
         """Draw the preview area background."""
-        bg_color = SlideshowConstants.DEFAULT_BG_COLOR.value if self.background_mode == BackgroundMode.WHITE else SlideshowConstants.ALT_BG_COLOR.value
+        if self.background_texture:
+            draw_texture(
+                self.background_texture,
+                self.preview_x,
+                self.preview_y,
+                self.preview_width,
+                self.preview_height
+            )
+        else:
+            bg_color = SlideshowConstants.DEFAULT_BG_COLOR.value if self.background_mode == BackgroundMode.WHITE else SlideshowConstants.ALT_BG_COLOR.value
 
-        draw_rect(
-            self.preview_x,
-            self.preview_y,
-            self.preview_width,
-            self.preview_height,
-            bg_color
-        )
+            draw_rect(
+                self.preview_x,
+                self.preview_y,
+                self.preview_width,
+                self.preview_height,
+                bg_color
+            )
 
         border_color = (0.8, 0.8, 0.8, 1)
         draw_rect_outline(
