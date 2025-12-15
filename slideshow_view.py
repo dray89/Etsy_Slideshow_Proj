@@ -83,9 +83,9 @@ class SlideshowView:
         if self.background_texture:
             draw_texture(
                 self.background_texture,
+                ViewConstants.SIDEBAR_WIDTH.value,
                 0,
-                0,
-                ViewConstants.WINDOW_WIDTH.value,
+                ViewConstants.BG_WIDTH.value,
                 ViewConstants.WINDOW_HEIGHT.value
             )
 
