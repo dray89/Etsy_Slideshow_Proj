@@ -47,7 +47,7 @@ class SlideshowView:
         self.transition_dropdown = Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
 
         self.save_progress_view = SaveProgressView()
-        self.is_exporting = False
+        self.show_progress = False
         self.preview_video_path = None
         self.is_previewing = False
         self.video_capture = None
@@ -59,7 +59,7 @@ class SlideshowView:
     def draw(self):
         """Draw the slideshow view."""
 
-        if self.is_exporting:
+        if self.show_progress:
             self.save_progress_view.draw()
         else:
             self.draw_title()
@@ -574,7 +574,7 @@ class SlideshowView:
             logger.warning("No images to preview")
             return
 
-        if self.is_exporting:
+        if self.show_progress:
             logger.warning("Export already in progress")
             return
 
@@ -584,7 +584,7 @@ class SlideshowView:
         temp_dir = tempfile.gettempdir()
         self.preview_video_path = Path(temp_dir) / "art_slideshow_preview.mp4"
 
-        self.is_exporting = True
+        self.show_progress = True
         self.save_progress_view.save_progress = 0
         self.save_progress_view.save_message = "Generating preview..."
 
@@ -598,7 +598,7 @@ class SlideshowView:
             import time
             time.sleep(0.5)
 
-            self.is_exporting = False
+            self.show_progress = False
 
             if success:
                 self.is_previewing = True
@@ -717,7 +717,7 @@ class SlideshowView:
         root.destroy()
 
         if output_path:
-            self.is_exporting = True
+            self.show_progress = True
             self.save_progress_view.save_progress = 0
             self.save_progress_view.save_message = "Starting export..."
 
@@ -731,7 +731,7 @@ class SlideshowView:
                 import time
                 time.sleep(1)
 
-                self.is_exporting = False
+                self.show_progress = False
 
                 if success:
                     logger.info("Video exported successfully!")
