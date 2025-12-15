@@ -141,8 +141,9 @@ class SlideshowView:
     def draw_no_image_message(self):
         """Draw message when no images are loaded."""
         msg1 = "No images loaded"
-        msg2 = "Load Folder: Select all images from a folder"
-        msg3 = "Load Files: Browse and pick individual images (Ctrl+Click for multiple)"
+        msg2 = "All from Folder: Add all images from a folder"
+        msg3 = "Pick Files: Add individual images (Ctrl+Click for multiple)"
+        msg4 = "Tip: Both buttons ADD to your collection - use Clear All to start over"
 
         text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
 
@@ -150,14 +151,17 @@ class SlideshowView:
         msg1_width = len(msg1) * SlideshowConstants.TEXT_SIZE.value * 0.6
         msg2_width = len(msg2) * (SlideshowConstants.TEXT_SIZE.value - 4) * 0.6
         msg3_width = len(msg3) * (SlideshowConstants.TEXT_SIZE.value - 4) * 0.6
+        msg4_width = len(msg4) * (SlideshowConstants.TEXT_SIZE.value - 4) * 0.6
 
         x1 = self.preview_x + (self.preview_width - msg1_width) // 2
         x2 = self.preview_x + (self.preview_width - msg2_width) // 2
         x3 = self.preview_x + (self.preview_width - msg3_width) // 2
+        x4 = self.preview_x + (self.preview_width - msg4_width) // 2
 
-        y1 = self.preview_y + self.preview_height // 2 - 40
+        y1 = self.preview_y + self.preview_height // 2 - 60
         y2 = y1 + 40
         y3 = y2 + 25
+        y4 = y3 + 35
 
         # Draw main message
         self.text_renderer.draw_text_over_image(
@@ -185,6 +189,15 @@ class SlideshowView:
             text=msg3,
             x_px=x3,
             y_px=y3,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=helper_color
+        )
+
+        self.text_renderer.draw_text_over_image(
+            text=msg4,
+            x_px=x4,
+            y_px=y4,
             screen_w=ViewConstants.WINDOW_WIDTH.value,
             screen_h=ViewConstants.WINDOW_HEIGHT.value,
             color=helper_color
@@ -221,6 +234,9 @@ class SlideshowView:
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button("Pick Files", button_x, button_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button("Clear All", button_x, button_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button("Export Video", button_x, button_y)
@@ -348,6 +364,11 @@ class SlideshowView:
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
         if self.is_button_clicked(x, y, button_x, button_y):
             self.load_files()
+            return
+
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, button_y):
+            self.clear_all_images()
             return
 
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
@@ -480,3 +501,8 @@ class SlideshowView:
         """Adjust FPS value."""
         self.current_fps += delta
         self.current_fps = max(SlideshowConstants.MIN_FPS.value, min(SlideshowConstants.MAX_FPS.value, self.current_fps))
+
+    def clear_all_images(self):
+        """Clear all loaded images."""
+        self.image_loader.clear_images()
+        logger.info("Cleared all images")

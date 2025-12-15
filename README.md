@@ -5,9 +5,12 @@ A desktop application for creating and exporting video slideshows from JPEG imag
 ## Features
 
 ### Image Management
-- **Load Folder** - Browse and select a folder containing images
-- **Load Files** - Select individual image files
+- **All from Folder** - Add all images from a selected folder
+- **Pick Files** - Add individual image files (supports multi-select with Ctrl+Click)
+- **Clear All** - Remove all loaded images and start fresh
 - **Drag & Drop** - Drag files or folders directly onto the window
+- **Additive Loading** - Both buttons ADD to your collection (no overwriting)
+- **Duplicate Prevention** - Same image won't be added twice
 - Supports JPEG, PNG, and BMP formats
 - Preview images in real-time slideshow
 - Shuffle mode for random playback
@@ -62,29 +65,39 @@ python app.py
 - `ESC` - Exit application
 
 ### Controls
+
+**Row 1 (Playback):**
 - **Play/Pause** - Start or stop slideshow playback
 - **Previous** - Go to previous image
 - **Next** - Go to next image
 - **Shuffle: ON/OFF** - Toggle random playback order
 - **Loop: ON/OFF** - Toggle continuous playback
+
+**Row 2 (File Management):**
 - **BG: White/Black** - Toggle background color
-- **Load Folder** - Browse and select folder containing images
-- **Load Files** - Select individual image files
+- **All from Folder** - Add all images from a folder to your collection
+- **Pick Files** - Select and add individual image files
+- **Clear All** - Remove all loaded images
 - **Export Video** - Export slideshow to MP4
-- **FPS: N** - Current playback speed
-- **Drag & Drop** - Drop image files or folders directly onto the window
+- **FPS: N** - Current playback speed display
 
 ### Exporting Videos
 
-1. Load your images:
-   - Click "Load Folder" to browse for a folder
-   - Click "Load Files" to select individual files
-   - Drag and drop files or folders onto the window
-2. Adjust FPS to desired speed (1-30)
-3. Toggle background color if needed
-4. Click "Export Video"
-5. Choose save location
-6. Wait for export to complete
+1. **Build your image collection:**
+   - Click "All from Folder" to add all images from a folder
+   - Click "Pick Files" to add individual images (use Ctrl+Click for multiple)
+   - Use both buttons to combine images from different sources
+   - Click "Clear All" if you want to start over
+
+2. **Configure your slideshow:**
+   - Adjust FPS to desired speed (1-30) using +/- keys or buttons
+   - Toggle background color (White/Black) if needed
+   - Test preview with Play button
+
+3. **Export:**
+   - Click "Export Video"
+   - Choose save location
+   - Wait for export to complete
 
 ## Use Cases
 

@@ -22,37 +22,49 @@ class ImageLoader:
         self.loaded_textures = {}
 
     def load_from_folder(self, folder_path: str):
-        """Load all images from a folder."""
+        """Load all images from a folder (adds to existing images)."""
         folder = Path(folder_path)
         if not folder.exists() or not folder.is_dir():
             return
 
-        self.clear_images()
+        existing_paths = set(str(p) for p in self.image_paths)
+        added_count = 0
 
         for file in folder.iterdir():
             if file.suffix.lower() in SlideshowConstants.IMAGE_EXTENSIONS.value:
-                self.image_paths.append(file)
+                if str(file) not in existing_paths:
+                    self.image_paths.append(file)
+                    existing_paths.add(str(file))
+                    added_count += 1
+
+        logger.info(f"Added {added_count} new images from folder (total: {len(self.image_paths)})")
 
         if self.shuffle_enabled:
             random.shuffle(self.image_paths)
 
     def load_from_files(self, file_paths: List[str]):
-        """Load specific image files."""
-        self.clear_images()
+        """Load specific image files (adds to existing images)."""
+        logger.info(f"Attempting to add {len(file_paths)} files")
 
-        logger.info(f"Attempting to load {len(file_paths)} files")
+        existing_paths = set(str(p) for p in self.image_paths)
+        added_count = 0
 
         for file_path in file_paths:
             path = Path(file_path)
             logger.info(f"Checking file: {path}, exists: {path.exists()}, suffix: {path.suffix.lower()}")
 
             if path.exists() and path.suffix.lower() in SlideshowConstants.IMAGE_EXTENSIONS.value:
-                self.image_paths.append(path)
-                logger.info(f"Added image: {path}")
+                if str(path) not in existing_paths:
+                    self.image_paths.append(path)
+                    existing_paths.add(str(path))
+                    added_count += 1
+                    logger.info(f"Added image: {path}")
+                else:
+                    logger.info(f"Skipped duplicate: {path}")
             else:
                 logger.warning(f"Skipped file: {path} (exists: {path.exists()}, valid extension: {path.suffix.lower() in SlideshowConstants.IMAGE_EXTENSIONS.value})")
 
-        logger.info(f"Total images loaded: {len(self.image_paths)}")
+        logger.info(f"Added {added_count} new images (total: {len(self.image_paths)})")
 
         if self.shuffle_enabled:
             random.shuffle(self.image_paths)
