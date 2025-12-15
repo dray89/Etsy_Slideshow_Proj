@@ -59,16 +59,16 @@ class SlideshowView:
     def draw(self):
         """Draw the slideshow view."""
 
-        self.draw_title()
-        self.draw_preview_area()
-        self.draw_current_image()
-        self.draw_controls()
-        self.draw_info_text()
-        self.draw_transition_selector()
-        self.transition_dropdown.draw_list()
-
         if self.is_exporting:
             self.save_progress_view.draw()
+        else:
+            self.draw_title()
+            self.draw_preview_area()
+            self.draw_current_image()
+            self.draw_controls()
+            self.draw_info_text()
+            self.draw_transition_selector()
+            self.transition_dropdown.draw_list()
 
     def draw_title(self):
         """Draw the title text."""
