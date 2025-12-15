@@ -30,7 +30,7 @@ class ImageLoader:
         self.clear_images()
 
         for file in folder.iterdir():
-            if file.suffix.lower() in [ext.value for ext in SlideshowConstants.IMAGE_EXTENSIONS.value]:
+            if file.suffix.lower() in SlideshowConstants.IMAGE_EXTENSIONS.value:
                 self.image_paths.append(file)
 
         if self.shuffle_enabled:
@@ -42,7 +42,7 @@ class ImageLoader:
 
         for file_path in file_paths:
             path = Path(file_path)
-            if path.exists() and path.suffix.lower() in [ext.value for ext in SlideshowConstants.IMAGE_EXTENSIONS.value]:
+            if path.exists() and path.suffix.lower() in SlideshowConstants.IMAGE_EXTENSIONS.value:
                 self.image_paths.append(path)
 
         if self.shuffle_enabled:
