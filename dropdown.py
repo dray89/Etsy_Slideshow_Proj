@@ -244,13 +244,13 @@ class Dropdown:
 
         if (self.x <= x <= self.x + self.width and
             list_y <= y <= list_y + list_height):
-            # Accumulate scroll events (requires 3 scroll events to move 1 item)
+            # Accumulate scroll events (requires 1.5 scroll events to move 1 item)
             self.scroll_accumulator += scroll_y
 
             max_scroll = max(0, len(self.options) - visible_items)
 
             # Only scroll when accumulator reaches threshold
-            if abs(self.scroll_accumulator) >= 3.0:
+            if abs(self.scroll_accumulator) >= 1.5:
                 if self.scroll_accumulator > 0:
                     self.scroll_offset = max(0, self.scroll_offset - 1)
                 else:
