@@ -42,9 +42,6 @@ class SlideshowApp:
             if key == glfw.GLFWConstants.KEY_ESCAPE:
                 glfw.window_should_close(window)
 
-            elif key == ord('P'):
-                self.slideshow_view.toggle_playback()
-
             elif key == ord('N'):
                 self.slideshow_view.image_loader.next_image()
 

@@ -49,7 +49,7 @@ A desktop application for creating and exporting video slideshows from JPEG imag
 
 ### Python Dependencies
 ```bash
-pip install pillow glfw pyopengl numpy
+pip install pillow glfw pyopengl numpy opencv-python
 ```
 
 ### FFmpeg Installation
@@ -64,7 +64,6 @@ python app.py
 ```
 
 ### Keyboard Shortcuts
-- `P` - Play/Pause slideshow
 - `N` - Next image
 - `B` - Previous image
 - `S` - Toggle shuffle
@@ -76,7 +75,7 @@ python app.py
 ### Controls
 
 **Row 1 (Playback):**
-- **Play/Pause** - Start or stop slideshow playback
+- **Preview** - Generate and play video preview with transitions
 - **Previous** - Go to previous image
 - **Next** - Go to next image
 - **Shuffle: ON/OFF** - Toggle random playback order
@@ -94,7 +93,8 @@ python app.py
 - **+** button - Increase playback speed
 
 **Transition Effects:**
-- Transitions work in both preview playback and video export
+- Transitions are generated using FFmpeg's xfade filter
+- Preview generates a temporary video file to show exact export output
 - Transition duration: 0.5 seconds (default)
 
 ### Exporting Videos
@@ -109,7 +109,7 @@ python app.py
    - Adjust FPS to desired speed (1-30) using +/- buttons or keyboard shortcuts
    - Toggle background color (White/Black) if needed
    - Select transition effect from dropdown (None, Fade, Crossfade, or Slide variations)
-   - Test preview with Play button to see transitions in action
+   - Click Preview to generate temporary video and see exact export output with transitions
 
 3. **Export:**
    - Click "Export Video"
@@ -152,9 +152,10 @@ etsy_proj/
 
 ## Technical Details
 
-- **Preview Rendering**: Uses OpenGL for real-time slideshow preview
+- **Preview**: Generates temporary video using FFmpeg to show exact export output with transitions
 - **Video Export**: Uses FFmpeg's native xfade filter for transitions, ensuring consistent, high-quality output
-- **Transition Processing**: All 17 transitions are handled by FFmpeg during export, providing professional-quality effects
+- **Transition Processing**: All 17 transitions are handled by FFmpeg, providing professional-quality effects
+- **Preview Playback**: Requires OpenCV (cv2) for video playback
 
 ## Future Enhancements
 
