@@ -28,6 +28,7 @@ class SlideshowApp:
         glfw.set_mouse_button_callback(self.window.window, self.on_mouse_button)
         glfw.set_key_callback(self.window.window, self.on_key)
         glfw.set_drop_callback(self.window.window, self.on_file_drop)
+        glfw.set_scroll_callback(self.window.window, self.on_scroll)
 
     def on_mouse_button(self, window, button, action, mods):
         """Handle mouse button events."""
@@ -65,6 +66,11 @@ class SlideshowApp:
     def on_file_drop(self, window, paths):
         """Handle file drop events."""
         self.slideshow_view.handle_file_drop(paths)
+
+    def on_scroll(self, window, xoffset, yoffset):
+        """Handle scroll events."""
+        x, y = glfw.get_cursor_pos(window)
+        self.slideshow_view.handle_scroll(int(x), int(y), yoffset)
 
     def draw(self):
         """Draw the application."""

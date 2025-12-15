@@ -9,7 +9,7 @@ class DropdownConstants(Enum):
 
     DROPDOWN_HEIGHT = 40
     DROPDOWN_ITEM_HEIGHT = 30
-    DROPDOWN_MAX_VISIBLE_ITEMS = 20
+    DROPDOWN_MAX_VISIBLE_ITEMS = 10
     DROPDOWN_PADDING = 10
 
     # Colors
@@ -44,6 +44,7 @@ class Dropdown:
         self.selected_index = selected_index
         self.is_open = False
         self.hover_index = -1
+        self.scroll_offset = 0
         self.text_renderer = TextRenderer()
         self.height = height if height is not None else DropdownConstants.DROPDOWN_HEIGHT.value
         self.text_size = text_size if text_size is not None else DropdownConstants.TEXT_SIZE.value
@@ -118,12 +119,20 @@ class Dropdown:
         # Draw border around list
         draw_border(self.x, list_y, self.width, list_height, DropdownConstants.DROPDOWN_BORDER.value, DropdownConstants.BORDER_WIDTH.value)
 
-        # Draw each option
-        for i, option in enumerate(self.options[:visible_items]):
+        # Draw each visible option with scroll offset
+        max_scroll = max(0, len(self.options) - visible_items)
+        self.scroll_offset = max(0, min(self.scroll_offset, max_scroll))
+
+        for i in range(visible_items):
+            option_index = i + self.scroll_offset
+            if option_index >= len(self.options):
+                break
+
+            option = self.options[option_index]
             item_y = list_y + (i * DropdownConstants.DROPDOWN_ITEM_HEIGHT.value)
 
             # Draw hover background
-            if i == self.hover_index:
+            if option_index == self.hover_index:
                 draw_rect(
                     self.x,
                     item_y,
@@ -157,6 +166,8 @@ class Dropdown:
         if (self.x <= x <= self.x + self.width and
             self.y <= y <= self.y + self.height):
             self.is_open = not self.is_open
+            if self.is_open:
+                self.scroll_offset = 0
             return False
 
         # Check if clicking dropdown list items
@@ -167,11 +178,13 @@ class Dropdown:
 
             if (self.x <= x <= self.x + self.width and
                 list_y <= y <= list_y + list_height):
-                # Calculate which item was clicked
-                item_index = int((y - list_y) / DropdownConstants.DROPDOWN_ITEM_HEIGHT.value)
-                if 0 <= item_index < len(self.options):
-                    self.selected_index = item_index
+                # Calculate which item was clicked (accounting for scroll)
+                visible_item_index = int((y - list_y) / DropdownConstants.DROPDOWN_ITEM_HEIGHT.value)
+                actual_item_index = visible_item_index + self.scroll_offset
+                if 0 <= actual_item_index < len(self.options):
+                    self.selected_index = actual_item_index
                     self.is_open = False
+                    self.scroll_offset = 0
                     return True
 
         # Click outside - close dropdown
@@ -197,14 +210,45 @@ class Dropdown:
 
         if (self.x <= x <= self.x + self.width and
             list_y <= y <= list_y + list_height):
-            # Calculate which item is being hovered
-            item_index = int((y - list_y) / DropdownConstants.DROPDOWN_ITEM_HEIGHT.value)
-            if 0 <= item_index < visible_items:
-                self.hover_index = item_index
+            # Calculate which item is being hovered (accounting for scroll)
+            visible_item_index = int((y - list_y) / DropdownConstants.DROPDOWN_ITEM_HEIGHT.value)
+            actual_item_index = visible_item_index + self.scroll_offset
+            if 0 <= actual_item_index < len(self.options):
+                self.hover_index = actual_item_index
             else:
                 self.hover_index = -1
         else:
             self.hover_index = -1
+
+    def handle_scroll(self, x, y, scroll_y):
+        """Handle mouse scroll events.
+
+        Args:
+            x: Mouse x position
+            y: Mouse y position
+            scroll_y: Scroll amount (positive = scroll up, negative = scroll down)
+
+        Returns:
+            True if scroll was handled, False otherwise
+        """
+        if not self.is_open:
+            return False
+
+        list_y = self.y + self.height
+        visible_items = min(len(self.options), DropdownConstants.DROPDOWN_MAX_VISIBLE_ITEMS.value)
+        list_height = visible_items * DropdownConstants.DROPDOWN_ITEM_HEIGHT.value
+
+        if (self.x <= x <= self.x + self.width and
+            list_y <= y <= list_y + list_height):
+            # Scroll the dropdown list
+            max_scroll = max(0, len(self.options) - visible_items)
+            if scroll_y > 0:
+                self.scroll_offset = max(0, self.scroll_offset - 1)
+            else:
+                self.scroll_offset = min(max_scroll, self.scroll_offset + 1)
+            return True
+
+        return False
 
     def get_selected_value(self):
         """Get the currently selected option value.
