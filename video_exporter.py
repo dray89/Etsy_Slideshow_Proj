@@ -204,6 +204,26 @@ class VideoExporter:
                 frame = self.blend_slide(from_frame, to_frame, progress, height, 0, -1)
             elif self.transition_type == TransitionType.SLIDE_DOWN:
                 frame = self.blend_slide(from_frame, to_frame, progress, height, 0, 1)
+            elif self.transition_type == TransitionType.PUSH_LEFT:
+                frame = self.blend_push(from_frame, to_frame, progress, width, -1, 0)
+            elif self.transition_type == TransitionType.PUSH_RIGHT:
+                frame = self.blend_push(from_frame, to_frame, progress, width, 1, 0)
+            elif self.transition_type == TransitionType.PUSH_UP:
+                frame = self.blend_push(from_frame, to_frame, progress, height, 0, -1)
+            elif self.transition_type == TransitionType.PUSH_DOWN:
+                frame = self.blend_push(from_frame, to_frame, progress, height, 0, 1)
+            elif self.transition_type == TransitionType.WIPE_LEFT:
+                frame = self.blend_wipe(from_frame, to_frame, progress, -1, 0)
+            elif self.transition_type == TransitionType.WIPE_RIGHT:
+                frame = self.blend_wipe(from_frame, to_frame, progress, 1, 0)
+            elif self.transition_type == TransitionType.WIPE_UP:
+                frame = self.blend_wipe(from_frame, to_frame, progress, 0, -1)
+            elif self.transition_type == TransitionType.WIPE_DOWN:
+                frame = self.blend_wipe(from_frame, to_frame, progress, 0, 1)
+            elif self.transition_type == TransitionType.ZOOM_IN:
+                frame = self.blend_zoom_in(from_frame, to_frame, progress)
+            elif self.transition_type == TransitionType.ZOOM_OUT:
+                frame = self.blend_zoom_out(from_frame, to_frame, progress)
             else:
                 frame = to_frame
 
@@ -248,6 +268,104 @@ class VideoExporter:
             canvas.paste(to_img, (0, to_y))
 
         return canvas
+
+    def blend_push(self, from_img: Image.Image, to_img: Image.Image, progress: float, dimension: int, dir_x: int, dir_y: int) -> Image.Image:
+        """Create push transition frame."""
+        offset = int(dimension * progress)
+
+        canvas = Image.new('RGB', from_img.size, self.background_color)
+
+        if dir_x != 0:
+            from_x = offset * dir_x
+            to_x = offset * dir_x - dimension * dir_x
+            canvas.paste(from_img, (from_x, 0))
+            canvas.paste(to_img, (to_x, 0))
+        else:
+            from_y = offset * dir_y
+            to_y = offset * dir_y - dimension * dir_y
+            canvas.paste(from_img, (0, from_y))
+            canvas.paste(to_img, (0, to_y))
+
+        return canvas
+
+    def blend_wipe(self, from_img: Image.Image, to_img: Image.Image, progress: float, dir_x: int, dir_y: int) -> Image.Image:
+        """Create wipe transition frame."""
+        canvas = from_img.copy()
+        width, height = from_img.size
+
+        if dir_x != 0:
+            wipe_width = int(width * progress)
+            if dir_x > 0:
+                box = (0, 0, wipe_width, height)
+            else:
+                box = (width - wipe_width, 0, width, height)
+            region = to_img.crop(box)
+            canvas.paste(region, box)
+        else:
+            wipe_height = int(height * progress)
+            if dir_y > 0:
+                box = (0, 0, width, wipe_height)
+            else:
+                box = (0, height - wipe_height, width, height)
+            region = to_img.crop(box)
+            canvas.paste(region, box)
+
+        return canvas
+
+    def blend_zoom_in(self, from_img: Image.Image, to_img: Image.Image, progress: float) -> Image.Image:
+        """Create zoom in transition frame."""
+        canvas = from_img.copy()
+        width, height = to_img.size
+
+        new_w = int(width * progress)
+        new_h = int(height * progress)
+
+        if new_w > 0 and new_h > 0:
+            zoomed = to_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+
+            x = (width - new_w) // 2
+            y = (height - new_h) // 2
+
+            alpha_mask = Image.new('L', (new_w, new_h), int(255 * progress))
+            canvas.paste(zoomed, (x, y), alpha_mask)
+
+        return canvas
+
+    def blend_zoom_out(self, from_img: Image.Image, to_img: Image.Image, progress: float) -> Image.Image:
+        """Create zoom out transition frame."""
+        canvas = to_img.copy()
+        width, height = from_img.size
+
+        scale = 1.0 + progress
+        new_w = int(width * scale)
+        new_h = int(height * scale)
+
+        zoomed = from_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+
+        x = (width - new_w) // 2
+        y = (height - new_h) // 2
+
+        alpha = 1.0 - progress
+        alpha_mask = Image.new('L', (new_w, new_h), int(255 * alpha))
+
+        temp_canvas = Image.new('RGB', (width, height), self.background_color)
+        temp_canvas.paste(canvas, (0, 0))
+
+        crop_x = max(0, -x)
+        crop_y = max(0, -y)
+        crop_w = min(new_w, width + crop_x)
+        crop_h = min(new_h, height + crop_y)
+
+        if crop_w > crop_x and crop_h > crop_y:
+            zoomed_crop = zoomed.crop((crop_x, crop_y, crop_w, crop_h))
+            mask_crop = alpha_mask.crop((crop_x, crop_y, crop_w, crop_h))
+
+            paste_x = max(0, x)
+            paste_y = max(0, y)
+
+            temp_canvas.paste(zoomed_crop, (paste_x, paste_y), mask_crop)
+
+        return temp_canvas
 
     def cleanup_temp_dir(self, temp_dir: str):
         """Clean up temporary directory."""

@@ -479,6 +479,26 @@ class SlideshowView:
             self.render_slide(texture_from, texture_to, progress, params_from, params_to, 0, -1)
         elif self.transition_type == TransitionType.SLIDE_DOWN:
             self.render_slide(texture_from, texture_to, progress, params_from, params_to, 0, 1)
+        elif self.transition_type == TransitionType.PUSH_LEFT:
+            self.render_push(texture_from, texture_to, progress, params_from, params_to, -1, 0)
+        elif self.transition_type == TransitionType.PUSH_RIGHT:
+            self.render_push(texture_from, texture_to, progress, params_from, params_to, 1, 0)
+        elif self.transition_type == TransitionType.PUSH_UP:
+            self.render_push(texture_from, texture_to, progress, params_from, params_to, 0, -1)
+        elif self.transition_type == TransitionType.PUSH_DOWN:
+            self.render_push(texture_from, texture_to, progress, params_from, params_to, 0, 1)
+        elif self.transition_type == TransitionType.WIPE_LEFT:
+            self.render_wipe(texture_from, texture_to, progress, params_from, params_to, -1, 0)
+        elif self.transition_type == TransitionType.WIPE_RIGHT:
+            self.render_wipe(texture_from, texture_to, progress, params_from, params_to, 1, 0)
+        elif self.transition_type == TransitionType.WIPE_UP:
+            self.render_wipe(texture_from, texture_to, progress, params_from, params_to, 0, -1)
+        elif self.transition_type == TransitionType.WIPE_DOWN:
+            self.render_wipe(texture_from, texture_to, progress, params_from, params_to, 0, 1)
+        elif self.transition_type == TransitionType.ZOOM_IN:
+            self.render_zoom_in(texture_from, texture_to, progress, params_from, params_to)
+        elif self.transition_type == TransitionType.ZOOM_OUT:
+            self.render_zoom_out(texture_from, texture_to, progress, params_from, params_to)
 
     def render_fade(self, texture_from, texture_to, progress, params_from, params_to):
         """Render fade transition."""
@@ -518,6 +538,93 @@ class SlideshowView:
 
         draw_texture(texture_from, from_x + offset_x, from_y + offset_y, from_w, from_h)
         draw_texture(texture_to, to_x - (self.preview_width - offset_x) * dir_x, to_y - (self.preview_height - offset_y) * dir_y, to_w, to_h)
+
+    def render_push(self, texture_from, texture_to, progress, params_from, params_to, dir_x, dir_y):
+        """Render push transition."""
+        offset_x = int(self.preview_width * progress * dir_x)
+        offset_y = int(self.preview_height * progress * dir_y)
+
+        from_x, from_y, from_w, from_h = params_from
+        to_x, to_y, to_w, to_h = params_to
+
+        draw_texture(texture_from, from_x + offset_x, from_y + offset_y, from_w, from_h)
+        draw_texture(texture_to, to_x + offset_x - self.preview_width * dir_x, to_y + offset_y - self.preview_height * dir_y, to_w, to_h)
+
+    def render_wipe(self, texture_from, texture_to, progress, params_from, params_to, dir_x, dir_y):
+        """Render wipe transition."""
+        gl.enable(gl.GLConstants.SCISSOR_TEST)
+
+        if dir_x != 0:
+            if dir_x > 0:
+                scissor_x = self.preview_x
+                scissor_width = int(self.preview_width * progress)
+            else:
+                scissor_width = int(self.preview_width * progress)
+                scissor_x = self.preview_x + self.preview_width - scissor_width
+            scissor_y = self.preview_y
+            scissor_height = self.preview_height
+        else:
+            if dir_y > 0:
+                scissor_y = self.preview_y
+                scissor_height = int(self.preview_height * progress)
+            else:
+                scissor_height = int(self.preview_height * progress)
+                scissor_y = self.preview_y + self.preview_height - scissor_height
+            scissor_x = self.preview_x
+            scissor_width = self.preview_width
+
+        draw_texture(texture_from, *params_from)
+
+        gl.scissor(scissor_x, scissor_y, scissor_width, scissor_height)
+        draw_texture(texture_to, *params_to)
+
+        gl.disable(gl.GLConstants.SCISSOR_TEST)
+
+    def render_zoom_in(self, texture_from, texture_to, progress, params_from, params_to):
+        """Render zoom in transition."""
+        draw_texture(texture_from, *params_from)
+
+        to_x, to_y, to_w, to_h = params_to
+
+        scale = progress
+        new_w = int(to_w * scale)
+        new_h = int(to_h * scale)
+
+        center_x = to_x + to_w // 2
+        center_y = to_y + to_h // 2
+
+        new_x = center_x - new_w // 2
+        new_y = center_y - new_h // 2
+
+        gl.enable(gl.GLConstants.BLEND)
+        gl.blend(gl.GLConstants.SRC_ALPHA, gl.GLConstants.ONE_MINUS_SRC_ALPHA)
+        gl.color_4f(1, 1, 1, progress)
+        draw_texture(texture_to, new_x, new_y, new_w, new_h)
+        gl.disable(gl.GLConstants.BLEND)
+        gl.color_4f(1, 1, 1, 1)
+
+    def render_zoom_out(self, texture_from, texture_to, progress, params_from, params_to):
+        """Render zoom out transition."""
+        from_x, from_y, from_w, from_h = params_from
+
+        scale = 1.0 + progress
+        new_w = int(from_w * scale)
+        new_h = int(from_h * scale)
+
+        center_x = from_x + from_w // 2
+        center_y = from_y + from_h // 2
+
+        new_x = center_x - new_w // 2
+        new_y = center_y - new_h // 2
+
+        draw_texture(texture_to, *params_to)
+
+        gl.enable(gl.GLConstants.BLEND)
+        gl.blend(gl.GLConstants.SRC_ALPHA, gl.GLConstants.ONE_MINUS_SRC_ALPHA)
+        gl.color_4f(1, 1, 1, 1.0 - progress)
+        draw_texture(texture_from, new_x, new_y, new_w, new_h)
+        gl.disable(gl.GLConstants.BLEND)
+        gl.color_4f(1, 1, 1, 1)
 
     def update_slideshow(self):
         """Update slideshow playback."""

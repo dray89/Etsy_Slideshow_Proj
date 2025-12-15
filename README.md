@@ -27,11 +27,15 @@ A desktop application for creating and exporting video slideshows from JPEG imag
 - Two aspect ratio options:
   - 1:1 (1080x1080) - Square format
   - 9:16 (1080x1920) - Vertical format
-- Transition effects between images:
-  - None - Instant cut between images
-  - Fade - Fade to background color, then fade in next image
-  - Crossfade - Smooth blend between images
-  - Slide Left/Right/Up/Down - Sliding transitions
+- Transition effects between images (17 total):
+  - **None** - Instant cut between images
+  - **Fade** - Fade to background color, then fade in next image
+  - **Crossfade** - Smooth blend between images
+  - **Slide** (Left/Right/Up/Down) - Next image slides in while old image stays
+  - **Push** (Left/Right/Up/Down) - Next image pushes old image off screen
+  - **Wipe** (Left/Right/Up/Down) - Hard edge reveal transition
+  - **Zoom In** - Next image zooms in from center
+  - **Zoom Out** - Current image zooms out revealing next
 - Optional text overlay
 - Optional watermark image
 - Configurable background color
@@ -77,7 +81,7 @@ python app.py
 - **Next** - Go to next image
 - **Shuffle: ON/OFF** - Toggle random playback order
 - **Loop: ON/OFF** - Toggle continuous playback
-- **Transition:** Dropdown - Select transition effect (None, Fade, Crossfade, Slide Left/Right/Up/Down)
+- **Transition:** Dropdown - Select from 17 transition effects (None, Fade, Crossfade, Slide/Push/Wipe directions, Zoom In/Out)
 
 **Row 2 (File Management):**
 - **BG: White/Black** - Toggle background color

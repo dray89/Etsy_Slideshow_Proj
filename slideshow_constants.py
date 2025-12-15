@@ -63,6 +63,16 @@ class TransitionType(Enum):
     SLIDE_RIGHT = "Slide Right"
     SLIDE_UP = "Slide Up"
     SLIDE_DOWN = "Slide Down"
+    PUSH_LEFT = "Push Left"
+    PUSH_RIGHT = "Push Right"
+    PUSH_UP = "Push Up"
+    PUSH_DOWN = "Push Down"
+    WIPE_LEFT = "Wipe Left"
+    WIPE_RIGHT = "Wipe Right"
+    WIPE_UP = "Wipe Up"
+    WIPE_DOWN = "Wipe Down"
+    ZOOM_IN = "Zoom In"
+    ZOOM_OUT = "Zoom Out"
 
 
 class TransitionConstants(Enum):
