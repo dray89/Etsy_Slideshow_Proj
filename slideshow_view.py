@@ -1,0 +1,360 @@
+import time
+from pathlib import Path
+from typing import Optional
+import gl_wrapper as gl
+from render_text import TextRenderer
+from slideshow_constants import SlideshowConstants, ExportFormat, BackgroundMode
+from image_loader import ImageLoader
+from video_exporter import VideoExporter
+from view_constants import ViewConstants
+from async_logger import AsyncLogger
+from helpers import draw_rect, draw_texture, draw_rect_outline
+
+logger = AsyncLogger()
+
+
+class SlideshowView:
+    """Main slideshow view with preview and controls."""
+
+    def __init__(self):
+        """Initialize the slideshow view."""
+        self.text_renderer = TextRenderer()
+        self.image_loader = ImageLoader()
+        self.video_exporter = VideoExporter()
+
+        self.is_playing = False
+        self.current_fps = SlideshowConstants.DEFAULT_FPS.value
+        self.background_mode = BackgroundMode.WHITE
+        self.export_format = ExportFormat.SQUARE_1_1
+
+        self.last_frame_time = time.time()
+
+        self.preview_x = ViewConstants.CARD_X.value + 20
+        self.preview_y = ViewConstants.CARD_Y.value + 60
+        self.preview_width = ViewConstants.CARD_WIDTH.value - 40
+        self.preview_height = ViewConstants.CARD_HEIGHT.value - SlideshowConstants.CONTROL_PANEL_HEIGHT.value - 80
+
+    def draw(self):
+        """Draw the slideshow view."""
+        self.draw_card()
+        self.draw_title()
+        self.draw_preview_area()
+        self.draw_current_image()
+        self.draw_controls()
+        self.draw_info_text()
+
+        if self.is_playing:
+            self.update_slideshow()
+
+    def draw_card(self):
+        """Draw the main card background."""
+        card_x = ViewConstants.CARD_X.value
+        card_y = ViewConstants.CARD_Y.value
+        card_w = ViewConstants.CARD_WIDTH.value
+        card_h = ViewConstants.CARD_HEIGHT.value
+
+        for i in range(ViewConstants.SHADOW_LAYERS.value):
+            offset = (ViewConstants.SHADOW_LAYERS.value - i) * 2
+            shadow_color = ViewConstants.SHADOW_COLOR.value[:3] + (0.1 * (i + 1),)
+            draw_rect(card_x + offset, card_y + offset, card_w, card_h, shadow_color)
+
+        draw_rect(card_x, card_y, card_w, card_h, ViewConstants.CARD_BG.value)
+
+    def draw_title(self):
+        """Draw the title text."""
+        title_x = ViewConstants.CARD_X.value + 20
+        title_y = ViewConstants.CARD_Y.value + 20
+
+        self.text_renderer.render(
+            "Art Slideshow Studio",
+            title_x,
+            title_y,
+            SlideshowConstants.TITLE_SIZE.value,
+            SlideshowConstants.TEXT_COLOR.value
+        )
+
+    def draw_preview_area(self):
+        """Draw the preview area background."""
+        bg_color = SlideshowConstants.DEFAULT_BG_COLOR.value if self.background_mode == BackgroundMode.WHITE else SlideshowConstants.ALT_BG_COLOR.value
+
+        draw_rect(
+            self.preview_x,
+            self.preview_y,
+            self.preview_width,
+            self.preview_height,
+            bg_color
+        )
+
+        border_color = (0.8, 0.8, 0.8, 1)
+        draw_rect_outline(
+            self.preview_x,
+            self.preview_y,
+            self.preview_width,
+            self.preview_height,
+            2,
+            border_color
+        )
+
+    def draw_current_image(self):
+        """Draw the current image in the preview area."""
+        texture_id = self.image_loader.get_texture_for_current_image()
+        if not texture_id:
+            self.draw_no_image_message()
+            return
+
+        current_path = self.image_loader.get_current_image()
+        if not current_path:
+            return
+
+        from PIL import Image
+        try:
+            img = Image.open(current_path)
+            img_width, img_height = img.size
+
+            aspect_ratio = img_width / img_height
+            preview_ratio = self.preview_width / self.preview_height
+
+            if aspect_ratio > preview_ratio:
+                draw_width = self.preview_width
+                draw_height = int(self.preview_width / aspect_ratio)
+            else:
+                draw_height = self.preview_height
+                draw_width = int(self.preview_height * aspect_ratio)
+
+            x_offset = (self.preview_width - draw_width) // 2
+            y_offset = (self.preview_height - draw_height) // 2
+
+            draw_texture(
+                texture_id,
+                self.preview_x + x_offset,
+                self.preview_y + y_offset,
+                draw_width,
+                draw_height
+            )
+
+        except Exception as e:
+            logger.log(f"Error drawing image: {e}")
+
+    def draw_no_image_message(self):
+        """Draw message when no images are loaded."""
+        msg = "Drop images here or select folder"
+        text_width = len(msg) * SlideshowConstants.TEXT_SIZE.value * 0.6
+
+        x = self.preview_x + (self.preview_width - text_width) // 2
+        y = self.preview_y + self.preview_height // 2
+
+        self.text_renderer.render(
+            msg,
+            x,
+            y,
+            SlideshowConstants.TEXT_SIZE.value,
+            SlideshowConstants.TEXT_COLOR.value
+        )
+
+    def draw_controls(self):
+        """Draw control panel."""
+        panel_y = self.preview_y + self.preview_height + 20
+
+        button_y = panel_y + 10
+        button_x = self.preview_x
+
+        self.draw_button("Play" if not self.is_playing else "Pause", button_x, button_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button("Previous", button_x, button_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button("Next", button_x, button_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button(f"Shuffle: {'ON' if self.image_loader.shuffle_enabled else 'OFF'}", button_x, button_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button(f"Loop: {'ON' if self.image_loader.loop_enabled else 'OFF'}", button_x, button_y)
+
+        button_y += SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
+        button_x = self.preview_x
+
+        self.draw_button(f"BG: {self.background_mode.value}", button_x, button_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button("Load Folder", button_x, button_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button("Export Video", button_x, button_y)
+
+        fps_label_x = button_x + SlideshowConstants.BUTTON_WIDTH.value + 20
+        fps_label_y = button_y + 15
+
+        self.text_renderer.render(
+            f"FPS: {self.current_fps}",
+            fps_label_x,
+            fps_label_y,
+            SlideshowConstants.TEXT_SIZE.value,
+            SlideshowConstants.TEXT_COLOR.value
+        )
+
+    def draw_button(self, label: str, x: int, y: int):
+        """Draw a button."""
+        draw_rect(
+            x,
+            y,
+            SlideshowConstants.BUTTON_WIDTH.value,
+            SlideshowConstants.BUTTON_HEIGHT.value,
+            SlideshowConstants.BUTTON_COLOR.value
+        )
+
+        text_x = x + 10
+        text_y = y + 12
+
+        self.text_renderer.render(
+            label,
+            text_x,
+            text_y,
+            SlideshowConstants.TEXT_SIZE.value,
+            SlideshowConstants.BUTTON_TEXT_COLOR.value
+        )
+
+    def draw_info_text(self):
+        """Draw information text."""
+        if self.image_loader.get_image_count() == 0:
+            return
+
+        info_y = ViewConstants.CARD_Y.value + 20
+        info_x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value - 200
+
+        info_text = f"Image {self.image_loader.current_index + 1} / {self.image_loader.get_image_count()}"
+
+        self.text_renderer.render(
+            info_text,
+            info_x,
+            info_y,
+            SlideshowConstants.TEXT_SIZE.value,
+            SlideshowConstants.TEXT_COLOR.value
+        )
+
+    def update_slideshow(self):
+        """Update slideshow playback."""
+        current_time = time.time()
+        time_per_frame = 1.0 / self.current_fps
+
+        if current_time - self.last_frame_time >= time_per_frame:
+            self.image_loader.next_image()
+            self.last_frame_time = current_time
+
+    def handle_click(self, x: int, y: int):
+        """Handle mouse click events."""
+        panel_y = self.preview_y + self.preview_height + 20
+        button_y = panel_y + 10
+        button_x = self.preview_x
+
+        if self.is_button_clicked(x, y, button_x, button_y):
+            self.toggle_playback()
+            return
+
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, button_y):
+            self.image_loader.previous_image()
+            return
+
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, button_y):
+            self.image_loader.next_image()
+            return
+
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, button_y):
+            self.image_loader.toggle_shuffle()
+            return
+
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, button_y):
+            self.image_loader.toggle_loop()
+            return
+
+        button_y += SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
+        button_x = self.preview_x
+
+        if self.is_button_clicked(x, y, button_x, button_y):
+            self.toggle_background()
+            return
+
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, button_y):
+            self.load_folder()
+            return
+
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, button_y):
+            self.export_video()
+            return
+
+    def is_button_clicked(self, click_x: int, click_y: int, btn_x: int, btn_y: int) -> bool:
+        """Check if button was clicked."""
+        return (btn_x <= click_x <= btn_x + SlideshowConstants.BUTTON_WIDTH.value and
+                btn_y <= click_y <= btn_y + SlideshowConstants.BUTTON_HEIGHT.value)
+
+    def toggle_playback(self):
+        """Toggle play/pause."""
+        self.is_playing = not self.is_playing
+        if self.is_playing:
+            self.last_frame_time = time.time()
+
+    def toggle_background(self):
+        """Toggle background color."""
+        self.background_mode = BackgroundMode.BLACK if self.background_mode == BackgroundMode.WHITE else BackgroundMode.WHITE
+
+        if self.background_mode == BackgroundMode.WHITE:
+            self.video_exporter.set_background_color((255, 255, 255))
+        else:
+            self.video_exporter.set_background_color((0, 0, 0))
+
+    def load_folder(self):
+        """Load images from folder."""
+        import tkinter as tk
+        from tkinter import filedialog
+
+        root = tk.Tk()
+        root.withdraw()
+
+        folder_path = filedialog.askdirectory(title="Select Folder with Images")
+
+        if folder_path:
+            self.image_loader.load_from_folder(folder_path)
+            logger.log(f"Loaded {self.image_loader.get_image_count()} images")
+
+        root.destroy()
+
+    def export_video(self):
+        """Export video."""
+        if self.image_loader.get_image_count() == 0:
+            logger.log("No images to export")
+            return
+
+        import tkinter as tk
+        from tkinter import filedialog
+
+        root = tk.Tk()
+        root.withdraw()
+
+        output_path = filedialog.asksaveasfilename(
+            title="Save Video As",
+            defaultextension=".mp4",
+            filetypes=[("MP4 files", "*.mp4")]
+        )
+
+        if output_path:
+            self.video_exporter.set_fps(self.current_fps)
+            success = self.video_exporter.export_video(self.image_loader.image_paths, output_path)
+
+            if success:
+                logger.log("Video exported successfully!")
+            else:
+                logger.log("Video export failed")
+
+        root.destroy()
+
+    def adjust_fps(self, delta: int):
+        """Adjust FPS value."""
+        self.current_fps += delta
+        self.current_fps = max(SlideshowConstants.MIN_FPS.value, min(SlideshowConstants.MAX_FPS.value, self.current_fps))

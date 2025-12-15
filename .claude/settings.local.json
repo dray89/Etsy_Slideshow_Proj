@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$(cat <<''EOF''\nInitial commit: Art Slideshow Studio app\n\nCreated desktop application for creating video slideshows from images.\n\nFeatures:\n- Load images from folder with drag-and-drop support\n- Real-time slideshow preview with adjustable FPS (1-30)\n- Shuffle and loop modes\n- White/black background toggle\n- Export to MP4 with FFmpeg\n- Two aspect ratio options: 1:1 (1080x1080) and 9:16 (1080x1920)\n- Optional text overlay and watermark support\n- OpenGL-based rendering for smooth preview\n\nCore components:\n- app.py: Main application entry point\n- slideshow_view.py: UI and slideshow preview\n- image_loader.py: Image loading and texture management\n- video_exporter.py: MP4 export with FFmpeg\n- UI components from budget_app (gl_wrapper, glfw_wrapper, render_text, etc.)\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
