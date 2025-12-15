@@ -42,7 +42,7 @@ class SlideshowView:
         self.transition_from_index = 0
         self.transition_to_index = 0
 
-        transition_options = [t.value for t in TransitionType]
+        transition_options = ["Transition"] + [t.value for t in TransitionType]
         dropdown_x = self.preview_x + (5 * (SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value)) + 10
         dropdown_y = self.preview_y + self.preview_height + 30
         self.transition_dropdown = Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
@@ -433,20 +433,6 @@ class SlideshowView:
 
     def draw_transition_selector(self):
         """Draw transition selector dropdown."""
-        label_x = self.transition_dropdown.x - 90
-        label_y = self.transition_dropdown.y + 12
-
-        text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
-
-        self.text_renderer.draw_text_over_image(
-            text="Transition:",
-            x_px=label_x,
-            y_px=label_y,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=text_color_255
-        )
-
         self.transition_dropdown.draw()
 
     def get_image_draw_params(self, img_path):
@@ -568,10 +554,13 @@ class SlideshowView:
         """Handle mouse click events."""
         if self.transition_dropdown.handle_click(x, y):
             selected_value = self.transition_dropdown.get_selected_value()
-            for transition in TransitionType:
-                if transition.value == selected_value:
-                    self.transition_type = transition
-                    break
+            if selected_value == "Transition":
+                self.transition_type = TransitionType.NONE
+            else:
+                for transition in TransitionType:
+                    if transition.value == selected_value:
+                        self.transition_type = transition
+                        break
             return
 
         panel_y = self.preview_y + self.preview_height + 20
