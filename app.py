@@ -3,7 +3,6 @@ import gl_wrapper as gl
 from enum import Enum
 from gui import AppWindow
 from view_manager import ViewManager
-from menu import Sidebar
 from icon import Icon
 from background import Background
 from view_constants import ViewConstants, AppConstants
@@ -50,16 +49,10 @@ class App:
             self.icon = Icon()
 
             # Create the background (shared by all views)
-            self.background = Background(resource_path('Assets/background.png'))
+            self.background = Background(resource_path('assets/background.png'))
 
             # Create the view manager with all screens (pass background reference)
             self.view_manager = ViewManager(self.background)
-
-            # Create the sidebar menu
-            self.sidebar = Sidebar()
-
-            # Wire sidebar to view manager
-            self.sidebar.view_mgr = self.view_manager
 
             # Set up event callbacks
             glfw.set_mouse_button_callback(self.window.window, self._on_mouse_button)
@@ -181,13 +174,6 @@ class App:
         if button == 0 and action == 1:  # Left button, press
             # Get mouse position
             x, y = glfw.get_cursor_pos(window)
-
-            # Check if sidebar handled it
-            if self.sidebar.handle_click(x, y):
-                # Reset scroll when switching views via sidebar
-                self.scroll_offset = 0
-                self.max_scroll = 0
-                return
 
             # Adjust y coordinate for scroll offset (content is translated)
             # Elements inside scrolled area are shifted up by scroll_offset
