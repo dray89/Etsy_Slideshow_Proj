@@ -45,6 +45,7 @@ class Dropdown:
         self.is_open = False
         self.hover_index = -1
         self.scroll_offset = 0
+        self.scroll_accumulator = 0.0
         self.text_renderer = TextRenderer()
         self.height = height if height is not None else DropdownConstants.DROPDOWN_HEIGHT.value
         self.text_size = text_size if text_size is not None else DropdownConstants.TEXT_SIZE.value
@@ -168,6 +169,7 @@ class Dropdown:
             self.is_open = not self.is_open
             if self.is_open:
                 self.scroll_offset = 0
+                self.scroll_accumulator = 0.0
             return False
 
         # Check if clicking dropdown list items
@@ -185,11 +187,13 @@ class Dropdown:
                     self.selected_index = actual_item_index
                     self.is_open = False
                     self.scroll_offset = 0
+                    self.scroll_accumulator = 0.0
                     return True
 
         # Click outside - close dropdown
         if self.is_open:
             self.is_open = False
+            self.scroll_accumulator = 0.0
 
         return False
 
@@ -240,12 +244,19 @@ class Dropdown:
 
         if (self.x <= x <= self.x + self.width and
             list_y <= y <= list_y + list_height):
-            # Scroll the dropdown list
+            # Accumulate scroll events (requires 3 scroll events to move 1 item)
+            self.scroll_accumulator += scroll_y
+
             max_scroll = max(0, len(self.options) - visible_items)
-            if scroll_y > 0:
-                self.scroll_offset = max(0, self.scroll_offset - 1)
-            else:
-                self.scroll_offset = min(max_scroll, self.scroll_offset + 1)
+
+            # Only scroll when accumulator reaches threshold
+            if abs(self.scroll_accumulator) >= 3.0:
+                if self.scroll_accumulator > 0:
+                    self.scroll_offset = max(0, self.scroll_offset - 1)
+                else:
+                    self.scroll_offset = min(max_scroll, self.scroll_offset + 1)
+                self.scroll_accumulator = 0.0
+
             return True
 
         return False
