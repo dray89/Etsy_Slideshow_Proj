@@ -65,6 +65,7 @@ class SlideshowView:
 
     def draw(self):
         """Draw the slideshow view."""
+        self.draw_background()
         self.draw_card()
         self.draw_title()
         self.draw_preview_area()
@@ -76,6 +77,17 @@ class SlideshowView:
 
         if self.is_exporting:
             self.draw_export_progress()
+
+    def draw_background(self):
+        """Draw window background."""
+        if self.background_texture:
+            draw_texture(
+                self.background_texture,
+                0,
+                0,
+                ViewConstants.WINDOW_WIDTH.value,
+                ViewConstants.WINDOW_HEIGHT.value
+            )
 
     def draw_card(self):
         """Draw the main card background."""
@@ -109,24 +121,15 @@ class SlideshowView:
 
     def draw_preview_area(self):
         """Draw the preview area background."""
-        if self.background_texture:
-            draw_texture(
-                self.background_texture,
-                self.preview_x,
-                self.preview_y,
-                self.preview_width,
-                self.preview_height
-            )
-        else:
-            bg_color = SlideshowConstants.DEFAULT_BG_COLOR.value if self.background_mode == BackgroundMode.WHITE else SlideshowConstants.ALT_BG_COLOR.value
+        bg_color = SlideshowConstants.DEFAULT_BG_COLOR.value if self.background_mode == BackgroundMode.WHITE else SlideshowConstants.ALT_BG_COLOR.value
 
-            draw_rect(
-                self.preview_x,
-                self.preview_y,
-                self.preview_width,
-                self.preview_height,
-                bg_color
-            )
+        draw_rect(
+            self.preview_x,
+            self.preview_y,
+            self.preview_width,
+            self.preview_height,
+            bg_color
+        )
 
         border_color = (0.8, 0.8, 0.8, 1)
         draw_rect_outline(
