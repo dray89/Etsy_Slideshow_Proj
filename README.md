@@ -150,20 +150,22 @@ etsy_proj/
 └── async_logger.py           # Logging system
 ```
 
-## Known Limitations
+## Technical Details
 
-- **Preview vs Export Rendering**: The preview uses OpenGL rendering while video export uses PIL (Python Imaging Library). While the transitions are designed to match as closely as possible, there may be minor visual differences between preview and exported video. The export represents the final output.
+- **Preview Rendering**: Uses OpenGL for real-time slideshow preview
+- **Video Export**: Uses FFmpeg's native xfade filter for transitions, ensuring consistent, high-quality output
+- **Transition Processing**: All 17 transitions are handled by FFmpeg during export, providing professional-quality effects
 
 ## Future Enhancements
 
-- Unify preview and export rendering pipelines for exact matching
-- Drag-and-drop file support
+- Drag-and-drop file support (partially implemented)
 - Custom text overlay with font selection
 - Multiple watermark positions
 - Adjustable transition duration
 - Audio track support
 - Batch export multiple aspect ratios
 - Preset configurations
+- Additional transition effects
 
 ## License
 

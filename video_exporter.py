@@ -51,16 +51,39 @@ class VideoExporter:
             self.transition_duration = max(TransitionConstants.MIN_DURATION.value,
                                          min(TransitionConstants.MAX_DURATION.value, duration))
 
+    def get_ffmpeg_transition_name(self, transition_type: TransitionType, bg_color: Tuple[int, int, int]) -> str:
+        """Map TransitionType to FFmpeg xfade transition name."""
+        mapping = {
+            TransitionType.NONE: None,
+            TransitionType.FADE: 'fadeblack' if bg_color == (0, 0, 0) else 'fadewhite',
+            TransitionType.CROSSFADE: 'fade',
+            TransitionType.SLIDE_LEFT: 'slideleft',
+            TransitionType.SLIDE_RIGHT: 'slideright',
+            TransitionType.SLIDE_UP: 'slideup',
+            TransitionType.SLIDE_DOWN: 'slidedown',
+            TransitionType.PUSH_LEFT: 'slideleft',
+            TransitionType.PUSH_RIGHT: 'slideright',
+            TransitionType.PUSH_UP: 'slideup',
+            TransitionType.PUSH_DOWN: 'slidedown',
+            TransitionType.WIPE_LEFT: 'wipeleft',
+            TransitionType.WIPE_RIGHT: 'wiperight',
+            TransitionType.WIPE_UP: 'wipeup',
+            TransitionType.WIPE_DOWN: 'wipedown',
+            TransitionType.ZOOM_IN: 'fade',
+            TransitionType.ZOOM_OUT: 'fade',
+        }
+        return mapping.get(transition_type)
+
     def export_video(self, image_paths: List[Path], output_path: str):
-        """Export images to MP4 video."""
+        """Export images to MP4 video using FFmpeg xfade transitions."""
         if not image_paths:
             logger.warning("No images to export")
             return False
 
         try:
             temp_dir = tempfile.mkdtemp()
-            frame_dir = Path(temp_dir) / "frames"
-            frame_dir.mkdir(exist_ok=True)
+            image_dir = Path(temp_dir) / "images"
+            image_dir.mkdir(exist_ok=True)
 
             if self.export_format == ExportFormat.SQUARE_1_1:
                 width = SlideshowConstants.EXPORT_1_1_WIDTH.value
@@ -69,36 +92,23 @@ class VideoExporter:
                 width = SlideshowConstants.EXPORT_9_16_WIDTH.value
                 height = SlideshowConstants.EXPORT_9_16_HEIGHT.value
 
-            frame_counter = 0
+            prepared_images = []
             total_images = len(image_paths)
 
             for idx, img_path in enumerate(image_paths):
                 if self.progress_callback:
-                    progress = (idx / total_images) * 100
-                    self.progress_callback(f"Processing image {idx + 1}/{total_images}", progress)
+                    progress = (idx / total_images) * 50
+                    self.progress_callback(f"Preparing image {idx + 1}/{total_images}", progress)
 
                 frame = self.prepare_frame(img_path, width, height)
-                frame_path = frame_dir / f"frame_{frame_counter:05d}.png"
-                frame.save(frame_path)
-                frame_counter += 1
-
-                if self.transition_type != TransitionType.NONE and idx < len(image_paths) - 1:
-                    transition_frames = self.generate_transition_frames(
-                        img_path,
-                        image_paths[idx + 1],
-                        width,
-                        height
-                    )
-
-                    for trans_frame in transition_frames:
-                        frame_path = frame_dir / f"frame_{frame_counter:05d}.png"
-                        trans_frame.save(frame_path)
-                        frame_counter += 1
+                prepared_path = image_dir / f"image_{idx:05d}.png"
+                frame.save(prepared_path)
+                prepared_images.append(prepared_path)
 
             if self.progress_callback:
-                self.progress_callback("Encoding video with FFmpeg...", 100)
+                self.progress_callback("Encoding video with FFmpeg...", 50)
 
-            success = self.run_ffmpeg(frame_dir, output_path, self.fps)
+            success = self.run_ffmpeg_with_xfade(prepared_images, output_path, self.fps)
 
             self.cleanup_temp_dir(temp_dir)
 
@@ -163,19 +173,38 @@ class VideoExporter:
 
         return canvas.convert('RGB')
 
-    def run_ffmpeg(self, frame_dir: Path, output_path: str, fps: int) -> bool:
-        """Run FFmpeg to create video from frames."""
+    def run_ffmpeg_with_xfade(self, image_paths: List[Path], output_path: str, fps: int) -> bool:
+        """Run FFmpeg with xfade filter for transitions."""
         try:
-            cmd = [
-                'ffmpeg',
-                '-y',
-                '-framerate', str(fps),
-                '-i', str(frame_dir / 'frame_%05d.png'),
+            display_time = max(1.0, 1.0 / fps)
+
+            if self.transition_type == TransitionType.NONE or len(image_paths) == 1:
+                return self.run_ffmpeg_without_transitions(image_paths, output_path, display_time)
+
+            xfade_name = self.get_ffmpeg_transition_name(self.transition_type, self.background_color)
+            if not xfade_name:
+                return self.run_ffmpeg_without_transitions(image_paths, output_path, display_time)
+
+            cmd = ['ffmpeg', '-y']
+
+            for idx, img_path in enumerate(image_paths):
+                if idx < len(image_paths) - 1:
+                    duration = display_time + self.transition_duration
+                else:
+                    duration = display_time
+
+                cmd.extend(['-loop', '1', '-t', str(duration), '-i', str(img_path)])
+
+            filter_complex = self.build_xfade_filter(len(image_paths), xfade_name, display_time)
+
+            cmd.extend([
+                '-filter_complex', filter_complex,
+                '-map', '[out]',
                 '-c:v', 'libx264',
                 '-pix_fmt', 'yuv420p',
                 '-crf', '23',
                 output_path
-            ]
+            ])
 
             result = subprocess.run(cmd, capture_output=True, text=True)
 
@@ -193,191 +222,60 @@ class VideoExporter:
             logger.error(f"Error running FFmpeg", exception=e)
             return False
 
-    def generate_transition_frames(self, from_path: Path, to_path: Path, width: int, height: int) -> List[Image.Image]:
-        """Generate transition frames between two images."""
-        num_frames = int(self.fps * self.transition_duration)
-        frames = []
+    def build_xfade_filter(self, num_images: int, xfade_name: str, display_time: float) -> str:
+        """Build filter_complex string for xfade transitions."""
+        filters = []
+        current_label = None
+        offset = display_time
 
-        from_frame = self.prepare_frame(from_path, width, height)
-        to_frame = self.prepare_frame(to_path, width, height)
+        for i in range(num_images - 1):
+            input_a = current_label if current_label else f'[{i}:v]'
+            input_b = f'[{i+1}:v]'
+            output_label = f'[v{i:02d}]' if i < num_images - 2 else '[out]'
 
-        for i in range(num_frames):
-            progress = (i + 1) / num_frames
+            xfade_filter = f"{input_a}{input_b}xfade=transition={xfade_name}:duration={self.transition_duration}:offset={offset}{output_label}"
+            filters.append(xfade_filter)
 
-            if self.transition_type == TransitionType.FADE:
-                frame = self.blend_fade(from_frame, to_frame, progress)
-            elif self.transition_type == TransitionType.CROSSFADE:
-                frame = self.blend_crossfade(from_frame, to_frame, progress)
-            elif self.transition_type == TransitionType.SLIDE_LEFT:
-                frame = self.blend_slide(from_frame, to_frame, progress, width, -1, 0)
-            elif self.transition_type == TransitionType.SLIDE_RIGHT:
-                frame = self.blend_slide(from_frame, to_frame, progress, width, 1, 0)
-            elif self.transition_type == TransitionType.SLIDE_UP:
-                frame = self.blend_slide(from_frame, to_frame, progress, height, 0, -1)
-            elif self.transition_type == TransitionType.SLIDE_DOWN:
-                frame = self.blend_slide(from_frame, to_frame, progress, height, 0, 1)
-            elif self.transition_type == TransitionType.PUSH_LEFT:
-                frame = self.blend_push(from_frame, to_frame, progress, width, -1, 0)
-            elif self.transition_type == TransitionType.PUSH_RIGHT:
-                frame = self.blend_push(from_frame, to_frame, progress, width, 1, 0)
-            elif self.transition_type == TransitionType.PUSH_UP:
-                frame = self.blend_push(from_frame, to_frame, progress, height, 0, -1)
-            elif self.transition_type == TransitionType.PUSH_DOWN:
-                frame = self.blend_push(from_frame, to_frame, progress, height, 0, 1)
-            elif self.transition_type == TransitionType.WIPE_LEFT:
-                frame = self.blend_wipe(from_frame, to_frame, progress, -1, 0)
-            elif self.transition_type == TransitionType.WIPE_RIGHT:
-                frame = self.blend_wipe(from_frame, to_frame, progress, 1, 0)
-            elif self.transition_type == TransitionType.WIPE_UP:
-                frame = self.blend_wipe(from_frame, to_frame, progress, 0, -1)
-            elif self.transition_type == TransitionType.WIPE_DOWN:
-                frame = self.blend_wipe(from_frame, to_frame, progress, 0, 1)
-            elif self.transition_type == TransitionType.ZOOM_IN:
-                frame = self.blend_zoom_in(from_frame, to_frame, progress)
-            elif self.transition_type == TransitionType.ZOOM_OUT:
-                frame = self.blend_zoom_out(from_frame, to_frame, progress)
+            current_label = output_label if i < num_images - 2 else None
+            offset += display_time
+
+        return ';'.join(filters)
+
+    def run_ffmpeg_without_transitions(self, image_paths: List[Path], output_path: str, display_time: float) -> bool:
+        """Run FFmpeg without transitions (concatenate images)."""
+        try:
+            cmd = ['ffmpeg', '-y']
+
+            for img_path in image_paths:
+                cmd.extend(['-loop', '1', '-t', str(display_time), '-i', str(img_path)])
+
+            filter_parts = [f'[{i}:v]' for i in range(len(image_paths))]
+            filter_complex = f"{''.join(filter_parts)}concat=n={len(image_paths)}:v=1:a=0[out]"
+
+            cmd.extend([
+                '-filter_complex', filter_complex,
+                '-map', '[out]',
+                '-c:v', 'libx264',
+                '-pix_fmt', 'yuv420p',
+                '-crf', '23',
+                output_path
+            ])
+
+            result = subprocess.run(cmd, capture_output=True, text=True)
+
+            if result.returncode == 0:
+                logger.info(f"Video exported successfully to {output_path}")
+                return True
             else:
-                frame = to_frame
+                logger.error(f"FFmpeg error: {result.stderr}")
+                return False
 
-            frames.append(frame)
-
-        return frames
-
-    def blend_fade(self, from_img: Image.Image, to_img: Image.Image, progress: float) -> Image.Image:
-        """Create fade transition frame."""
-        if progress < 0.5:
-            alpha = int(255 * (1.0 - progress * 2))
-            result = from_img.copy()
-            black = Image.new('RGB', result.size, self.background_color)
-            result = Image.blend(black, result, alpha / 255.0)
-        else:
-            alpha = int(255 * ((progress - 0.5) * 2))
-            result = to_img.copy()
-            black = Image.new('RGB', result.size, self.background_color)
-            result = Image.blend(black, result, alpha / 255.0)
-
-        return result
-
-    def blend_crossfade(self, from_img: Image.Image, to_img: Image.Image, progress: float) -> Image.Image:
-        """Create crossfade transition frame."""
-        return Image.blend(from_img, to_img, progress)
-
-    def blend_slide(self, from_img: Image.Image, to_img: Image.Image, progress: float, dimension: int, dir_x: int, dir_y: int) -> Image.Image:
-        """Create slide transition frame."""
-        offset = int(dimension * progress)
-
-        canvas = Image.new('RGB', from_img.size, self.background_color)
-
-        if dir_x != 0:
-            from_x = offset * dir_x
-            to_x = -dimension + (offset * dir_x)
-            canvas.paste(from_img, (from_x, 0))
-            canvas.paste(to_img, (to_x, 0))
-        else:
-            from_y = offset * dir_y
-            to_y = -dimension + (offset * dir_y)
-            canvas.paste(from_img, (0, from_y))
-            canvas.paste(to_img, (0, to_y))
-
-        return canvas
-
-    def blend_push(self, from_img: Image.Image, to_img: Image.Image, progress: float, dimension: int, dir_x: int, dir_y: int) -> Image.Image:
-        """Create push transition frame."""
-        offset = int(dimension * progress)
-
-        canvas = Image.new('RGB', from_img.size, self.background_color)
-
-        if dir_x != 0:
-            from_x = offset * dir_x
-            to_x = offset * dir_x - dimension * dir_x
-            canvas.paste(from_img, (from_x, 0))
-            canvas.paste(to_img, (to_x, 0))
-        else:
-            from_y = offset * dir_y
-            to_y = offset * dir_y - dimension * dir_y
-            canvas.paste(from_img, (0, from_y))
-            canvas.paste(to_img, (0, to_y))
-
-        return canvas
-
-    def blend_wipe(self, from_img: Image.Image, to_img: Image.Image, progress: float, dir_x: int, dir_y: int) -> Image.Image:
-        """Create wipe transition frame."""
-        canvas = from_img.copy()
-        width, height = from_img.size
-
-        if dir_x != 0:
-            wipe_width = int(width * progress)
-            if dir_x > 0:
-                box = (0, 0, wipe_width, height)
-            else:
-                box = (width - wipe_width, 0, width, height)
-            region = to_img.crop(box)
-            canvas.paste(region, box)
-        else:
-            wipe_height = int(height * progress)
-            if dir_y > 0:
-                box = (0, 0, width, wipe_height)
-            else:
-                box = (0, height - wipe_height, width, height)
-            region = to_img.crop(box)
-            canvas.paste(region, box)
-
-        return canvas
-
-    def blend_zoom_in(self, from_img: Image.Image, to_img: Image.Image, progress: float) -> Image.Image:
-        """Create zoom in transition frame."""
-        canvas = from_img.copy()
-        width, height = to_img.size
-
-        new_w = int(width * progress)
-        new_h = int(height * progress)
-
-        if new_w > 0 and new_h > 0:
-            zoomed = to_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
-
-            x = (width - new_w) // 2
-            y = (height - new_h) // 2
-
-            alpha_mask = Image.new('L', (new_w, new_h), int(255 * progress))
-            canvas.paste(zoomed, (x, y), alpha_mask)
-
-        return canvas
-
-    def blend_zoom_out(self, from_img: Image.Image, to_img: Image.Image, progress: float) -> Image.Image:
-        """Create zoom out transition frame."""
-        canvas = to_img.copy()
-        width, height = from_img.size
-
-        scale = 1.0 + progress
-        new_w = int(width * scale)
-        new_h = int(height * scale)
-
-        zoomed = from_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
-
-        x = (width - new_w) // 2
-        y = (height - new_h) // 2
-
-        alpha = 1.0 - progress
-        alpha_mask = Image.new('L', (new_w, new_h), int(255 * alpha))
-
-        temp_canvas = Image.new('RGB', (width, height), self.background_color)
-        temp_canvas.paste(canvas, (0, 0))
-
-        crop_x = max(0, -x)
-        crop_y = max(0, -y)
-        crop_w = min(new_w, width + crop_x)
-        crop_h = min(new_h, height + crop_y)
-
-        if crop_w > crop_x and crop_h > crop_y:
-            zoomed_crop = zoomed.crop((crop_x, crop_y, crop_w, crop_h))
-            mask_crop = alpha_mask.crop((crop_x, crop_y, crop_w, crop_h))
-
-            paste_x = max(0, x)
-            paste_y = max(0, y)
-
-            temp_canvas.paste(zoomed_crop, (paste_x, paste_y), mask_crop)
-
-        return temp_canvas
+        except FileNotFoundError:
+            logger.error("FFmpeg not found. Please install FFmpeg to export videos.")
+            return False
+        except Exception as e:
+            logger.error(f"Error running FFmpeg", exception=e)
+            return False
 
     def cleanup_temp_dir(self, temp_dir: str):
         """Clean up temporary directory."""
