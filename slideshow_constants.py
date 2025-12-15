@@ -52,3 +52,21 @@ class BackgroundMode(Enum):
     """Background color mode options."""
     WHITE = "White"
     BLACK = "Black"
+
+
+class TransitionType(Enum):
+    """Transition effect options."""
+    NONE = "None"
+    FADE = "Fade"
+    CROSSFADE = "Crossfade"
+    SLIDE_LEFT = "Slide Left"
+    SLIDE_RIGHT = "Slide Right"
+    SLIDE_UP = "Slide Up"
+    SLIDE_DOWN = "Slide Down"
+
+
+class TransitionConstants(Enum):
+    """Constants for transition effects."""
+    DEFAULT_DURATION = 0.5
+    MIN_DURATION = 0.1
+    MAX_DURATION = 2.0

@@ -1,8 +1,8 @@
 import subprocess
 from pathlib import Path
 from typing import List, Optional, Tuple
-from PIL import Image, ImageDraw, ImageFont
-from slideshow_constants import SlideshowConstants, ExportFormat
+from PIL import Image, ImageDraw, ImageFont, ImageChops
+from slideshow_constants import SlideshowConstants, ExportFormat, TransitionType, TransitionConstants
 from async_logger import AsyncLogger
 import tempfile
 import os
@@ -20,6 +20,8 @@ class VideoExporter:
         self.overlay_text = ""
         self.watermark_path = None
         self.background_color = (255, 255, 255)
+        self.transition_type = TransitionType.NONE
+        self.transition_duration = TransitionConstants.DEFAULT_DURATION.value
 
     def set_export_format(self, fmt: ExportFormat):
         """Set the export video format."""
@@ -41,6 +43,13 @@ class VideoExporter:
         """Set background color for letterboxing."""
         self.background_color = color
 
+    def set_transition(self, transition_type: TransitionType, duration: float = None):
+        """Set transition type and duration."""
+        self.transition_type = transition_type
+        if duration is not None:
+            self.transition_duration = max(TransitionConstants.MIN_DURATION.value,
+                                         min(TransitionConstants.MAX_DURATION.value, duration))
+
     def export_video(self, image_paths: List[Path], output_path: str):
         """Export images to MP4 video."""
         if not image_paths:
@@ -59,10 +68,26 @@ class VideoExporter:
                 width = SlideshowConstants.EXPORT_9_16_WIDTH.value
                 height = SlideshowConstants.EXPORT_9_16_HEIGHT.value
 
+            frame_counter = 0
+
             for idx, img_path in enumerate(image_paths):
                 frame = self.prepare_frame(img_path, width, height)
-                frame_path = frame_dir / f"frame_{idx:05d}.png"
+                frame_path = frame_dir / f"frame_{frame_counter:05d}.png"
                 frame.save(frame_path)
+                frame_counter += 1
+
+                if self.transition_type != TransitionType.NONE and idx < len(image_paths) - 1:
+                    transition_frames = self.generate_transition_frames(
+                        img_path,
+                        image_paths[idx + 1],
+                        width,
+                        height
+                    )
+
+                    for trans_frame in transition_frames:
+                        frame_path = frame_dir / f"frame_{frame_counter:05d}.png"
+                        trans_frame.save(frame_path)
+                        frame_counter += 1
 
             success = self.run_ffmpeg(frame_dir, output_path, self.fps)
 
@@ -155,6 +180,74 @@ class VideoExporter:
         except Exception as e:
             logger.error(f"Error running FFmpeg", exception=e)
             return False
+
+    def generate_transition_frames(self, from_path: Path, to_path: Path, width: int, height: int) -> List[Image.Image]:
+        """Generate transition frames between two images."""
+        num_frames = int(self.fps * self.transition_duration)
+        frames = []
+
+        from_frame = self.prepare_frame(from_path, width, height)
+        to_frame = self.prepare_frame(to_path, width, height)
+
+        for i in range(num_frames):
+            progress = (i + 1) / num_frames
+
+            if self.transition_type == TransitionType.FADE:
+                frame = self.blend_fade(from_frame, to_frame, progress)
+            elif self.transition_type == TransitionType.CROSSFADE:
+                frame = self.blend_crossfade(from_frame, to_frame, progress)
+            elif self.transition_type == TransitionType.SLIDE_LEFT:
+                frame = self.blend_slide(from_frame, to_frame, progress, width, -1, 0)
+            elif self.transition_type == TransitionType.SLIDE_RIGHT:
+                frame = self.blend_slide(from_frame, to_frame, progress, width, 1, 0)
+            elif self.transition_type == TransitionType.SLIDE_UP:
+                frame = self.blend_slide(from_frame, to_frame, progress, height, 0, -1)
+            elif self.transition_type == TransitionType.SLIDE_DOWN:
+                frame = self.blend_slide(from_frame, to_frame, progress, height, 0, 1)
+            else:
+                frame = to_frame
+
+            frames.append(frame)
+
+        return frames
+
+    def blend_fade(self, from_img: Image.Image, to_img: Image.Image, progress: float) -> Image.Image:
+        """Create fade transition frame."""
+        if progress < 0.5:
+            alpha = int(255 * (1.0 - progress * 2))
+            result = from_img.copy()
+            black = Image.new('RGB', result.size, self.background_color)
+            result = Image.blend(black, result, alpha / 255.0)
+        else:
+            alpha = int(255 * ((progress - 0.5) * 2))
+            result = to_img.copy()
+            black = Image.new('RGB', result.size, self.background_color)
+            result = Image.blend(black, result, alpha / 255.0)
+
+        return result
+
+    def blend_crossfade(self, from_img: Image.Image, to_img: Image.Image, progress: float) -> Image.Image:
+        """Create crossfade transition frame."""
+        return Image.blend(from_img, to_img, progress)
+
+    def blend_slide(self, from_img: Image.Image, to_img: Image.Image, progress: float, dimension: int, dir_x: int, dir_y: int) -> Image.Image:
+        """Create slide transition frame."""
+        offset = int(dimension * progress)
+
+        canvas = Image.new('RGB', from_img.size, self.background_color)
+
+        if dir_x != 0:
+            from_x = offset * dir_x
+            to_x = -dimension + (offset * dir_x)
+            canvas.paste(from_img, (from_x, 0))
+            canvas.paste(to_img, (to_x, 0))
+        else:
+            from_y = offset * dir_y
+            to_y = -dimension + (offset * dir_y)
+            canvas.paste(from_img, (0, from_y))
+            canvas.paste(to_img, (0, to_y))
+
+        return canvas
 
     def cleanup_temp_dir(self, temp_dir: str):
         """Clean up temporary directory."""

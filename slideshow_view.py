@@ -3,12 +3,13 @@ from pathlib import Path
 from typing import Optional
 import gl_wrapper as gl
 from render_text import TextRenderer
-from slideshow_constants import SlideshowConstants, ExportFormat, BackgroundMode
+from slideshow_constants import SlideshowConstants, ExportFormat, BackgroundMode, TransitionType, TransitionConstants
 from image_loader import ImageLoader
 from video_exporter import VideoExporter
 from view_constants import ViewConstants
 from async_logger import AsyncLogger
 from helpers import draw_rect, draw_texture, draw_rect_outline
+from dropdown import Dropdown
 
 logger = AsyncLogger(app_name="Art Slideshow Studio")
 
@@ -34,6 +35,18 @@ class SlideshowView:
         self.preview_width = ViewConstants.CARD_WIDTH.value - 40
         self.preview_height = ViewConstants.CARD_HEIGHT.value - SlideshowConstants.CONTROL_PANEL_HEIGHT.value - 80
 
+        self.transition_type = TransitionType.NONE
+        self.transition_duration = TransitionConstants.DEFAULT_DURATION.value
+        self.in_transition = False
+        self.transition_start_time = 0
+        self.transition_from_index = 0
+        self.transition_to_index = 0
+
+        transition_options = [t.value for t in TransitionType]
+        dropdown_x = self.preview_x
+        dropdown_y = self.preview_y + self.preview_height + 90
+        self.transition_dropdown = Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
+
     def draw(self):
         """Draw the slideshow view."""
         self.draw_card()
@@ -42,6 +55,8 @@ class SlideshowView:
         self.draw_current_image()
         self.draw_controls()
         self.draw_info_text()
+        self.draw_transition_selector()
+        self.transition_dropdown.draw_list()
 
         if self.is_playing:
             self.update_slideshow()
@@ -100,6 +115,10 @@ class SlideshowView:
 
     def draw_current_image(self):
         """Draw the current image in the preview area."""
+        if self.in_transition and self.transition_type != TransitionType.NONE:
+            self.draw_transition_images()
+            return
+
         texture_id = self.image_loader.get_texture_for_current_image()
         if not texture_id:
             self.draw_no_image_message()
@@ -145,6 +164,46 @@ class SlideshowView:
 
         except Exception as e:
             logger.error(f"Error drawing image", exception=e)
+
+    def draw_transition_images(self):
+        """Draw images during transition."""
+        if self.transition_from_index >= len(self.image_loader.image_paths):
+            return
+        if self.transition_to_index >= len(self.image_loader.image_paths):
+            return
+
+        from_path = self.image_loader.image_paths[self.transition_from_index]
+        to_path = self.image_loader.image_paths[self.transition_to_index]
+
+        from_texture = self.image_loader.loaded_textures.get(str(from_path))
+        to_texture = self.image_loader.loaded_textures.get(str(to_path))
+
+        if not from_texture:
+            self.image_loader.current_index = self.transition_from_index
+            from_texture = self.image_loader.get_texture_for_current_image()
+
+        if not to_texture:
+            self.image_loader.current_index = self.transition_to_index
+            to_texture = self.image_loader.get_texture_for_current_image()
+
+        if not from_texture or not to_texture:
+            return
+
+        from_params = self.get_image_draw_params(from_path)
+        to_params = self.get_image_draw_params(to_path)
+
+        if not from_params or not to_params:
+            return
+
+        current_time = time.time()
+        elapsed = current_time - self.transition_start_time
+        progress = min(1.0, elapsed / self.transition_duration)
+
+        self.render_transition(from_texture, to_texture, progress, from_params, to_params)
+
+        if progress >= 1.0:
+            self.in_transition = False
+            self.image_loader.current_index = self.transition_to_index
 
     def draw_no_image_message(self):
         """Draw message when no images are loaded."""
@@ -372,17 +431,149 @@ class SlideshowView:
                 color=text_color_255
             )
 
+    def draw_transition_selector(self):
+        """Draw transition selector dropdown."""
+        label_x = self.transition_dropdown.x
+        label_y = self.transition_dropdown.y - 25
+
+        text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
+
+        self.text_renderer.draw_text_over_image(
+            text="Transition:",
+            x_px=label_x,
+            y_px=label_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=text_color_255
+        )
+
+        self.transition_dropdown.draw()
+
+    def get_image_draw_params(self, img_path):
+        """Calculate image draw parameters."""
+        from PIL import Image
+        try:
+            img = Image.open(img_path)
+            img_width, img_height = img.size
+
+            padding = 20
+            max_width = self.preview_width - (padding * 2)
+            max_height = self.preview_height - (padding * 2)
+
+            aspect_ratio = img_width / img_height
+            preview_ratio = max_width / max_height
+
+            if aspect_ratio > preview_ratio:
+                draw_width = max_width
+                draw_height = int(max_width / aspect_ratio)
+            else:
+                draw_height = max_height
+                draw_width = int(max_height * aspect_ratio)
+
+            x_offset = (self.preview_width - draw_width) // 2
+            y_offset = (self.preview_height - draw_height) // 2
+
+            return (self.preview_x + x_offset, self.preview_y + y_offset, draw_width, draw_height)
+
+        except Exception as e:
+            logger.error(f"Error calculating image params", exception=e)
+            return None
+
+    def render_transition(self, texture_from, texture_to, progress, params_from, params_to):
+        """Render transition between two images."""
+        if self.transition_type == TransitionType.FADE:
+            self.render_fade(texture_from, texture_to, progress, params_from, params_to)
+        elif self.transition_type == TransitionType.CROSSFADE:
+            self.render_crossfade(texture_from, texture_to, progress, params_from, params_to)
+        elif self.transition_type == TransitionType.SLIDE_LEFT:
+            self.render_slide(texture_from, texture_to, progress, params_from, params_to, -1, 0)
+        elif self.transition_type == TransitionType.SLIDE_RIGHT:
+            self.render_slide(texture_from, texture_to, progress, params_from, params_to, 1, 0)
+        elif self.transition_type == TransitionType.SLIDE_UP:
+            self.render_slide(texture_from, texture_to, progress, params_from, params_to, 0, -1)
+        elif self.transition_type == TransitionType.SLIDE_DOWN:
+            self.render_slide(texture_from, texture_to, progress, params_from, params_to, 0, 1)
+
+    def render_fade(self, texture_from, texture_to, progress, params_from, params_to):
+        """Render fade transition."""
+        if progress < 0.5:
+            alpha = 1.0 - (progress * 2)
+            gl.color_4f(alpha, alpha, alpha, alpha)
+            draw_texture(texture_from, *params_from)
+        else:
+            alpha = (progress - 0.5) * 2
+            gl.color_4f(alpha, alpha, alpha, alpha)
+            draw_texture(texture_to, *params_to)
+        gl.color_4f(1, 1, 1, 1)
+
+    def render_crossfade(self, texture_from, texture_to, progress, params_from, params_to):
+        """Render crossfade transition."""
+        alpha_from = 1.0 - progress
+        gl.color_4f(alpha_from, alpha_from, alpha_from, alpha_from)
+        draw_texture(texture_from, *params_from)
+
+        gl.enable(gl.GLConstants.BLEND)
+        gl.blend_func(gl.GLConstants.SRC_ALPHA, gl.GLConstants.ONE_MINUS_SRC_ALPHA)
+
+        alpha_to = progress
+        gl.color_4f(alpha_to, alpha_to, alpha_to, alpha_to)
+        draw_texture(texture_to, *params_to)
+
+        gl.disable(gl.GLConstants.BLEND)
+        gl.color_4f(1, 1, 1, 1)
+
+    def render_slide(self, texture_from, texture_to, progress, params_from, params_to, dir_x, dir_y):
+        """Render slide transition."""
+        offset_x = int(self.preview_width * progress * dir_x)
+        offset_y = int(self.preview_height * progress * dir_y)
+
+        from_x, from_y, from_w, from_h = params_from
+        to_x, to_y, to_w, to_h = params_to
+
+        draw_texture(texture_from, from_x + offset_x, from_y + offset_y, from_w, from_h)
+        draw_texture(texture_to, to_x - (self.preview_width - offset_x) * dir_x, to_y - (self.preview_height - offset_y) * dir_y, to_w, to_h)
+
     def update_slideshow(self):
         """Update slideshow playback."""
+        if self.in_transition:
+            return
+
         current_time = time.time()
         time_per_frame = 1.0 / self.current_fps
 
         if current_time - self.last_frame_time >= time_per_frame:
-            self.image_loader.next_image()
+            if self.transition_type != TransitionType.NONE and self.image_loader.get_image_count() > 1:
+                self.start_transition()
+            else:
+                self.image_loader.next_image()
+
             self.last_frame_time = current_time
+
+    def start_transition(self):
+        """Start a transition to the next image."""
+        self.transition_from_index = self.image_loader.current_index
+
+        next_index = self.image_loader.current_index + 1
+        if next_index >= len(self.image_loader.image_paths):
+            if self.image_loader.loop_enabled:
+                next_index = 0
+            else:
+                next_index = len(self.image_loader.image_paths) - 1
+
+        self.transition_to_index = next_index
+        self.in_transition = True
+        self.transition_start_time = time.time()
 
     def handle_click(self, x: int, y: int):
         """Handle mouse click events."""
+        if self.transition_dropdown.handle_click(x, y):
+            selected_value = self.transition_dropdown.get_selected_value()
+            for transition in TransitionType:
+                if transition.value == selected_value:
+                    self.transition_type = transition
+                    break
+            return
+
         panel_y = self.preview_y + self.preview_height + 20
         button_y = panel_y + 10
         button_x = self.preview_x
@@ -566,6 +757,7 @@ class SlideshowView:
 
         if output_path:
             self.video_exporter.set_fps(self.current_fps)
+            self.video_exporter.set_transition(self.transition_type, self.transition_duration)
             success = self.video_exporter.export_video(self.image_loader.image_paths, output_path)
 
             if success:

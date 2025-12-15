@@ -27,6 +27,11 @@ A desktop application for creating and exporting video slideshows from JPEG imag
 - Two aspect ratio options:
   - 1:1 (1080x1080) - Square format
   - 9:16 (1080x1920) - Vertical format
+- Transition effects between images:
+  - None - Instant cut between images
+  - Fade - Fade to background color, then fade in next image
+  - Crossfade - Smooth blend between images
+  - Slide Left/Right/Up/Down - Sliding transitions
 - Optional text overlay
 - Optional watermark image
 - Configurable background color
@@ -83,6 +88,12 @@ python app.py
 - **FPS: N** - Current playback speed display
 - **+** button - Increase playback speed
 
+**Transition Selector:**
+- **Transition:** Dropdown menu below the control panel
+- Select from: None, Fade, Crossfade, Slide Left, Slide Right, Slide Up, Slide Down
+- Transitions work in both preview playback and video export
+- Transition duration: 0.5 seconds (default)
+
 ### Exporting Videos
 
 1. **Build your image collection:**
@@ -94,12 +105,13 @@ python app.py
 2. **Configure your slideshow:**
    - Adjust FPS to desired speed (1-30) using +/- buttons or keyboard shortcuts
    - Toggle background color (White/Black) if needed
-   - Test preview with Play button
+   - Select transition effect from dropdown (None, Fade, Crossfade, or Slide variations)
+   - Test preview with Play button to see transitions in action
 
 3. **Export:**
    - Click "Export Video"
    - Choose save location
-   - Wait for export to complete
+   - Wait for export to complete (transitions will add extra frames to video)
 
 ## Use Cases
 
@@ -138,7 +150,7 @@ etsy_proj/
 - Drag-and-drop file support
 - Custom text overlay with font selection
 - Multiple watermark positions
-- Transition effects between images
+- Adjustable transition duration
 - Audio track support
 - Batch export multiple aspect ratios
 - Preset configurations
