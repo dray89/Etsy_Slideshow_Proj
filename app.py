@@ -1,10 +1,14 @@
 import glfw_wrapper as glfw
 import gl_wrapper as gl
-from pathlib import Path
+from enum import Enum
 from gui import AppWindow
-from slideshow_view import SlideshowView
+from view_manager import ViewManager
+from menu import Sidebar
 from icon import Icon
 from background import Background
+from view_constants import ViewConstants, AppConstants
+from gui import AppWindowConstants
+from helpers import draw_rect, resource_path
 from async_logger import AsyncLogger
 import logging
 
@@ -19,8 +23,9 @@ class App:
         RuntimeError
             If initialization fails at any stage.
         """
+        # Initialize logger first
         self.logger = AsyncLogger(
-            app_name="Art Slideshow Studio",
+            app_name=ViewConstants.APP_NAME.value,
             log_level=logging.INFO,
             enable_console=False,
             enable_file=True,
@@ -30,26 +35,40 @@ class App:
         self.window = None
         self.icon = None
         self.background = None
-        self.slideshow_view = None
+        self.view_manager = None
+        self.sidebar = None
+
+        self.scroll_offset = 0  # Current scroll position (pixels)
+        self.max_scroll = 0  # Maximum scroll based on content height
+        self.content_height = 0  # Total content height
 
         try:
+            # Create the window (just handles OpenGL/GLFW)
             self.window = AppWindow()
 
+            # Create the icon
             self.icon = Icon()
 
-            background_path = Path(__file__).resolve().parent / "assets" / "background.png"
-            if background_path.exists():
-                self.background = Background(str(background_path))
-            else:
-                self.background = None
+            # Create the background (shared by all views)
+            self.background = Background(resource_path('Assets/background.png'))
 
-            self.slideshow_view = SlideshowView()
+            # Create the view manager with all screens (pass background reference)
+            self.view_manager = ViewManager(self.background)
 
+            # Create the sidebar menu
+            self.sidebar = Sidebar()
+
+            # Wire sidebar to view manager
+            self.sidebar.view_mgr = self.view_manager
+
+            # Set up event callbacks
             glfw.set_mouse_button_callback(self.window.window, self._on_mouse_button)
+            glfw.set_cursor_pos_callback(self.window.window, self._on_mouse_move)
+            
             glfw.set_key_callback(self.window.window, self._on_key)
-            glfw.set_drop_callback(self.window.window, self._on_file_drop)
             glfw.set_scroll_callback(self.window.window, self._on_scroll)
 
+            # Run the application
             self.run()
 
         except Exception as e:
@@ -57,6 +76,7 @@ class App:
             raise RuntimeError(f"Failed to initialize application: {e}") from e
 
         finally:
+            # Cleanup resources
             self._cleanup()
 
     def _cleanup(self):
@@ -72,6 +92,7 @@ class App:
         except Exception as e:
             self.logger.warning("Failed to terminate GLFW", exception=e)
 
+        # Stop logger queue listener
         if hasattr(self, 'logger') and hasattr(self.logger, 'queue_listener'):
             self.logger.queue_listener.stop()
 
@@ -85,56 +106,189 @@ class App:
                 icon_set = True
             glfw.poll_events()
 
+    def render_sidebar_and_background(self):
+        """Render sidebar and background."""
+        # Draw the background ONCE (shows as border around views)
+        self.background.draw()
+
     def draw(self):
-        """Render background and current view."""
+        """Render sidebar, background, and current view."""
+
+        # Let AppWindow handle the OpenGL setup
+        # Skip rendering if window is minimized
         if not self.window.prepare_frame():
             return
 
-        if self.background:
-            self.background.draw()
+        self.render_sidebar_and_background()
 
-        self.slideshow_view.draw()
+        # Draw the current view (only card + content)
+        current_view = self.view_manager.get_current_view()
 
+        # Set up clipping region for scrollable content (card area only)
+        gl.enable(cap=gl.GLConstants.SCISSOR_TEST)
+        card_x = int(ViewConstants.CARD_X.value)
+        card_y = int(ViewConstants.CARD_Y.value)
+        card_width = int(ViewConstants.CARD_WIDTH.value)
+        card_height = int(ViewConstants.CARD_HEIGHT.value)
+        # Get content height from current view if available
+        current_view = self.view_manager.get_current_view()
+        if hasattr(current_view, "get_content_height"):
+            self.content_height = current_view.get_content_height()   # Default to card height
+        else:
+            self.content_height = card_height
+
+        # Set scissor box (origin is bottom-left in OpenGL)
+        window_height = AppWindowConstants.WINDOW_HEIGHT.value
+        gl.scissor(x=card_x, y=window_height - card_y - card_height,
+                   width=card_width, height=card_height)
+
+        # Save matrix state
+        gl.push_matrix()
+
+        # Apply scroll offset translation (rounded to prevent sub-pixel text distortion)
+        gl.translate(tx=0, ty=-round(self.scroll_offset), tz=0)
+
+        current_view.draw()
+
+        # Restore matrix state
+        gl.pop_matrix()
+
+        # Disable clipping
+        gl.disable(cap=gl.GLConstants.SCISSOR_TEST)
+
+        # Draw scroll bar if needed
+        if self.max_scroll > 0:
+            self.draw_scrollbar()
+
+        # Swap buffers
         glfw.swap_buffers(self.window.window)
 
     def _on_mouse_button(self, window, button, action, mods):
-        """Handle mouse button clicks."""
-        if button == 0 and action == 1:
+        """Handle mouse button clicks.
+
+        Parameters
+        ----------
+        window : Any
+            GLFW window handle.
+        button : int
+            Which mouse button (left, right, middle).
+        action : int
+            Press or release.
+        mods : int
+            Modifier keys (Ctrl, Shift, etc.).
+        """
+        # Only handle left mouse button press
+        if button == 0 and action == 1:  # Left button, press
+            # Get mouse position
             x, y = glfw.get_cursor_pos(window)
-            self.slideshow_view.handle_click(int(x), int(y))
+
+            # Check if sidebar handled it
+            if self.sidebar.handle_click(x, y):
+                # Reset scroll when switching views via sidebar
+                self.scroll_offset = 0
+                self.max_scroll = 0
+                return
+
+            # Adjust y coordinate for scroll offset (content is translated)
+            # Elements inside scrolled area are shifted up by scroll_offset
+            adjusted_y = y + self.scroll_offset
+
+            # Otherwise let current view handle it with adjusted coordinates
+            current_view = self.view_manager.get_current_view()
+            result = current_view.handle_click(x, adjusted_y)
+            if result: # If the view handled the click
+                self.view_manager.switch_to(result)
+                # Reset scroll when switching views
+                self.scroll_offset = 0
+                self.max_scroll = 0
+
+    def _on_mouse_move(self, window, xpos, ypos):
+        """Handle mouse movement.
+
+        Parameters
+        ----------
+        window : Any
+            GLFW window handle.
+        xpos : float
+            Mouse X position.
+        ypos : float
+            Mouse Y position.
+        """
+        # Let current view handle mouse movement
+        current_view = self.view_manager.get_current_view()
+        current_view.handle_mouse_move(xpos, ypos)
 
     def _on_key(self, window, key, scancode, action, mods):
-        """Handle keyboard input."""
-        if action == glfw.GLFWConstants.PRESS:
-            if key == glfw.GLFWConstants.KEY_ESCAPE:
-                glfw.window_should_close(window)
+        """Handle keyboard input.
 
-            elif key == ord('N'):
-                self.slideshow_view.image_loader.next_image()
-
-            elif key == ord('B'):
-                self.slideshow_view.image_loader.previous_image()
-
-            elif key == ord('S'):
-                self.slideshow_view.image_loader.toggle_shuffle()
-
-            elif key == ord('L'):
-                self.slideshow_view.image_loader.toggle_loop()
-
-            elif key == ord('=') or key == ord('+'):
-                self.slideshow_view.adjust_fps(1)
-
-            elif key == ord('-') or key == ord('_'):
-                self.slideshow_view.adjust_fps(-1)
-
-    def _on_file_drop(self, window, paths):
-        """Handle file drop events."""
-        self.slideshow_view.handle_file_drop(paths)
+        Parameters
+        ----------
+        window : Any
+            GLFW window handle.
+        key : int
+            Key code.
+        scancode : int
+            System-specific scancode.
+        action : int
+            Key action (press, release, repeat).
+        mods : int
+            Modifier keys (Ctrl, Shift, etc.).
+        """
+        # Forward keyboard input to current view
+        current_view = self.view_manager.get_current_view()
+        current_view.handle_key(key, scancode, action, mods, self.window.window)
 
     def _on_scroll(self, window, xoffset, yoffset):
-        """Handle scroll events."""
-        x, y = glfw.get_cursor_pos(window)
-        self.slideshow_view.handle_scroll(int(x), int(y), yoffset)
+        """Handle mouse scroll wheel.
+
+        Parameters
+        ----------
+        window : Any
+            GLFW window handle.
+        xoffset : float
+            Horizontal scroll amount (usually 0).
+        yoffset : float
+            Vertical scroll amount (positive = scroll up, negative = scroll down).
+        """
+        # Update scroll offset (inverted: positive yoffset = scroll up = decrease offset)
+        self.scroll_offset -= yoffset * AppConstants.SCROLL_SPEED.value
+
+        # Calculate max scroll based on content height
+        card_height = ViewConstants.CARD_HEIGHT.value
+
+        # Get content height from current view if available
+        current_view = self.view_manager.get_current_view()
+        if hasattr(current_view, "get_content_height"):
+            self.content_height = current_view.get_content_height()   # Default to card height
+        else:
+            self.content_height = card_height
+        # Max scroll is how much content extends beyond visible area
+        self.max_scroll = max(0, self.content_height - card_height)
+
+        # Clamp scroll offset to valid range
+        self.scroll_offset = max(0, min(self.scroll_offset, self.max_scroll))
+
+    def draw_scrollbar(self):
+        """Draw vertical scrollbar on the right side of content area."""
+        # Scrollbar dimensions
+        scrollbar_width = AppConstants.SCROLLBAR_WIDTH.value
+        scrollbar_x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value - scrollbar_width - AppConstants.SCROLLBAR_MARGIN.value
+        scrollbar_y = ViewConstants.CARD_Y.value + AppConstants.SCROLLBAR_MARGIN.value
+        scrollbar_track_height = ViewConstants.CARD_HEIGHT.value - AppConstants.SCROLLBAR_VERTICAL_MARGIN.value
+
+        # Calculate thumb size and position
+        visible_ratio = min(1.0, ViewConstants.CARD_HEIGHT.value / self.content_height)
+        thumb_height = max(AppConstants.SCROLLBAR_MIN_THUMB_HEIGHT.value, scrollbar_track_height * visible_ratio)
+
+        # Thumb position based on scroll offset
+        scroll_ratio = self.scroll_offset / self.max_scroll if self.max_scroll > 0 else 0
+        thumb_y = scrollbar_y + (scrollbar_track_height - thumb_height) * scroll_ratio
+
+        # Draw scrollbar track
+        draw_rect(scrollbar_x, scrollbar_y, scrollbar_width, scrollbar_track_height, AppConstants.SCROLLBAR_TRACK_COLOR.value)
+
+        # Draw scrollbar thumb
+        draw_rect(scrollbar_x, thumb_y, scrollbar_width, thumb_height, AppConstants.SCROLLBAR_THUMB_COLOR.value)
 
 def main():
     """Entry point for the application."""

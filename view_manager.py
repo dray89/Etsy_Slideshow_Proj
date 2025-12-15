@@ -1,9 +1,11 @@
 from typing import Dict, Any
 from enum import Enum
 from slideshow_view import SlideshowView
+from save_progress_view import SaveProgressView
 
 class Views(Enum):
     SLIDESHOW = SlideshowView
+    SAVE_PROGRESS = SaveProgressView
 
 class ViewManager:
     """Manages switching between different views (screens) in the app."""

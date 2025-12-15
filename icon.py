@@ -9,7 +9,7 @@ from pathlib import Path
 class IconConstants(Enum):
     """Icon configuration constants for OpenGL texture rendering."""
     BASE_DIR = Path(__file__).resolve().parent
-    ICON_PATH = BASE_DIR / "Assets" / "folder_cleaner_icon_3.png"
+    ICON_PATH = None
     ICON_WIDTH = 32  # Windows taskbar icon size
     ICON_HEIGHT = 32  # Windows taskbar icon size
     SMALL_ICON_SIZE = 16  # Small icon for title bar
