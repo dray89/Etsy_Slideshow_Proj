@@ -479,6 +479,10 @@ class SlideshowView:
         """Handle mouse movement."""
         self.transition_dropdown.handle_mouse_move(x, y)
 
+    def handle_key(self, key, scancode, action, mods, window):
+        """Handle keyboard input."""
+        pass
+
     def handle_click(self, x: int, y: int):
         """Handle mouse click events."""
         if self.transition_dropdown.handle_click(x, y):
