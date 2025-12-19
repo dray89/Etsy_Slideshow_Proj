@@ -23,6 +23,7 @@ class SlideshowConstants(Enum):
     BUTTON_WIDTH = 120
     BUTTON_HEIGHT = 40
     BUTTON_MARGIN = 10
+    SMALL_BUTTON_WIDTH = 40
 
     SLIDER_WIDTH = 200
     SLIDER_HEIGHT = 30

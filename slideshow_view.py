@@ -312,14 +312,11 @@ class SlideshowView:
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button("Clear All", button_x, button_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button("Export Video", button_x, button_y)
 
         button_x += SlideshowConstants.BUTTON_WIDTH.value + 20
 
         self.draw_small_button("-", button_x, button_y)
-        button_x += 45
+        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + 5
 
         fps_label_x = button_x
         fps_label_y = button_y + 12
@@ -337,6 +334,9 @@ class SlideshowView:
 
         button_x += 75
         self.draw_small_button("+", button_x, button_y)
+
+        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        self.draw_button("Export Video", button_x, button_y)
 
     def draw_button(self, label: str, x: int, y: int):
         """Draw a button."""
@@ -374,7 +374,7 @@ class SlideshowView:
 
     def draw_small_button(self, label: str, x: int, y: int):
         """Draw a small button for FPS controls."""
-        btn_width = 40
+        btn_width = SlideshowConstants.SMALL_BUTTON_WIDTH.value
         btn_height = SlideshowConstants.BUTTON_HEIGHT.value
 
         draw_rect(x, y, btn_width, btn_height, SlideshowConstants.BUTTON_COLOR.value)
@@ -512,19 +512,19 @@ class SlideshowView:
             self.clear_all_images()
             return
 
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_button_clicked(x, y, button_x, button_y):
-            self.export_video()
-            return
-
         button_x += SlideshowConstants.BUTTON_WIDTH.value + 20
         if self.is_small_button_clicked(x, y, button_x, button_y):
             self.adjust_fps(-1)
             return
 
-        button_x += 45 + 75
+        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + 5 + 75
         if self.is_small_button_clicked(x, y, button_x, button_y):
             self.adjust_fps(1)
+            return
+
+        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, button_y):
+            self.export_video()
             return
 
     def is_button_clicked(self, click_x: int, click_y: int, btn_x: int, btn_y: int) -> bool:
@@ -534,7 +534,7 @@ class SlideshowView:
 
     def is_small_button_clicked(self, click_x: int, click_y: int, btn_x: int, btn_y: int) -> bool:
         """Check if small button was clicked."""
-        btn_width = 40
+        btn_width = SlideshowConstants.SMALL_BUTTON_WIDTH.value
         return (btn_x <= click_x <= btn_x + btn_width and
                 btn_y <= click_y <= btn_y + SlideshowConstants.BUTTON_HEIGHT.value)
 
