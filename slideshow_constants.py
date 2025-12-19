@@ -41,7 +41,7 @@ class SlideshowConstants(Enum):
     ARROW_WIDTH = 60
     ARROW_ALPHA = 0.7
     ARROW_COLOR = (1, 1, 1)
-    ARROW_TEXT_SIZE = 48
+    ARROW_IMAGE_SIZE = 40
 
     BUTTON_COLOR = (0.95, 0.95, 0.95, 1)
     BUTTON_HOVER_COLOR = (0.85, 0.85, 0.85, 1)

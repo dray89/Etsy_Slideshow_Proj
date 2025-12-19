@@ -54,6 +54,10 @@ class SlideshowView:
         self.no_images_width = int(no_images_img.width * SlideshowConstants.NO_IMAGES_WIDTH_MULTIPLE.value)
         self.no_images_height = int(no_images_img.height * SlideshowConstants.NO_IMAGES_HEIGHT_MULTIPLE.value)
 
+        # Load navigation arrow images
+        self.left_arrow_texture, _ = gl.load_texture(resource_path('assets/left_arrow.png'), transpose=False)
+        self.right_arrow_texture, _ = gl.load_texture(resource_path('assets/right_arrow.png'), transpose=False)
+
         self.preview_video_path = None
         self.is_previewing = False
         self.video_capture = None
@@ -263,29 +267,27 @@ class SlideshowView:
         right_x = self.preview_x + self.preview_width - arrow_width
         draw_rect(right_x, arrow_y, arrow_width, arrow_height, (*arrow_color, arrow_alpha))
 
-        # Draw arrow symbols
-        left_arrow_text = "◀"
-        right_arrow_text = "▶"
+        # Draw arrow images centered vertically
+        arrow_image_size = SlideshowConstants.ARROW_IMAGE_SIZE.value
+        arrow_image_y = self.preview_y + (self.preview_height // 2) - (arrow_image_size // 2)
+        arrow_image_x_offset = (arrow_width - arrow_image_size) // 2
 
-        text_color = tuple(int(c * 255) for c in (0, 0, 0, 1))
-        arrow_text_y = self.preview_y + (self.preview_height // 2) - 20
-
-        self.text_renderer.draw_text_over_image(
-            text=left_arrow_text,
-            x_px=left_x + 15,
-            y_px=arrow_text_y,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=text_color
+        # Left arrow image
+        draw_texture(
+            self.left_arrow_texture,
+            left_x + arrow_image_x_offset,
+            arrow_image_y,
+            arrow_image_size,
+            arrow_image_size
         )
 
-        self.text_renderer.draw_text_over_image(
-            text=right_arrow_text,
-            x_px=right_x + 15,
-            y_px=arrow_text_y,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=text_color
+        # Right arrow image
+        draw_texture(
+            self.right_arrow_texture,
+            right_x + arrow_image_x_offset,
+            arrow_image_y,
+            arrow_image_size,
+            arrow_image_size
         )
 
     def draw_controls(self):
