@@ -411,16 +411,23 @@ class SlideshowView:
         if self.image_loader.get_image_count() == 0:
             return
 
-        # Draw image counter in top right
-        info_y = ViewConstants.CARD_Y.value + 20
-        info_x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value - 200
-
-        info_text = f"Image {self.image_loader.current_index + 1} / {self.image_loader.get_image_count()}"
-
         text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
+        info_y = ViewConstants.CARD_Y.value + SlideshowConstants.INFO_Y_OFFSET.value
+        info_x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value - SlideshowConstants.INFO_X_FROM_RIGHT.value
+
+        # Calculate and display video duration
+        total_seconds = self.image_loader.get_image_count() / self.current_fps
+        hours = int(total_seconds // 3600)
+        minutes = int((total_seconds % 3600) // 60)
+        seconds = int(total_seconds % 60)
+
+        if hours > 0:
+            duration_text = f"Duration: {hours}:{minutes:02d}:{seconds:02d}"
+        else:
+            duration_text = f"Duration: {minutes}:{seconds:02d}"
 
         self.text_renderer.draw_text_over_image(
-            text=info_text,
+            text=duration_text,
             x_px=info_x,
             y_px=info_y,
             screen_w=ViewConstants.WINDOW_WIDTH.value,
@@ -428,26 +435,40 @@ class SlideshowView:
             color=text_color_255
         )
 
-        # Draw filename below preview area
-        current_path = self.image_loader.get_current_image()
-        if current_path:
-            filename = current_path.name
-            filename_y = self.preview_y + self.preview_height + 5
-            filename_x = self.preview_x + 10
-
-            # Truncate filename if too long
-            max_chars = 80
-            if len(filename) > max_chars:
-                filename = filename[:max_chars-3] + "..."
+        # Only show image counter and filename when not previewing
+        if not self.is_previewing:
+            # Draw image counter below duration
+            counter_y = info_y + SlideshowConstants.INFO_COUNTER_Y_OFFSET.value
+            counter_text = f"Image {self.image_loader.current_index + 1} / {self.image_loader.get_image_count()}"
 
             self.text_renderer.draw_text_over_image(
-                text=filename,
-                x_px=filename_x,
-                y_px=filename_y,
+                text=counter_text,
+                x_px=info_x,
+                y_px=counter_y,
                 screen_w=ViewConstants.WINDOW_WIDTH.value,
                 screen_h=ViewConstants.WINDOW_HEIGHT.value,
                 color=text_color_255
             )
+
+            # Draw filename below preview area
+            current_path = self.image_loader.get_current_image()
+            if current_path:
+                filename = current_path.name
+                filename_y = self.preview_y + self.preview_height + SlideshowConstants.FILENAME_Y_OFFSET.value
+                filename_x = self.preview_x + SlideshowConstants.FILENAME_X_OFFSET.value
+
+                max_chars = SlideshowConstants.FILENAME_MAX_CHARS.value
+                if len(filename) > max_chars:
+                    filename = filename[:max_chars-3] + "..."
+
+                self.text_renderer.draw_text_over_image(
+                    text=filename,
+                    x_px=filename_x,
+                    y_px=filename_y,
+                    screen_w=ViewConstants.WINDOW_WIDTH.value,
+                    screen_h=ViewConstants.WINDOW_HEIGHT.value,
+                    color=text_color_255
+                )
 
     def draw_transition_selector(self):
         """Draw transition selector dropdown."""
