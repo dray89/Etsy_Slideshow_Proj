@@ -21,7 +21,7 @@ class BackgroundConstants(Enum):
     # Card appearance
     CARD_BG = (1, 1, 1, 1)  # White
     SHADOW_LAYERS = 3
-    SHADOW_COLOR = (32/255, 160/255, 140/255, 1.0)  # Teal shadow
+    SHADOW_COLOR = (63/255, 33/255, 111/255, 1.0)  # Purple shadow
     EDGE_PIXELS = .5
 
 class Background:
