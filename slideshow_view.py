@@ -48,6 +48,11 @@ class SlideshowView:
 
         self.save_progress_view = SaveProgressView()
         self.show_progress = False
+
+        # Load no images loaded message image
+        self.no_images_texture, no_images_img = gl.load_texture(resource_path('assets/no_images_loaded.png'), transpose=False)
+        self.no_images_width = int(no_images_img.width * SlideshowConstants.NO_IMAGES_WIDTH_MULTIPLE.value)
+        self.no_images_height = int(no_images_img.height * SlideshowConstants.NO_IMAGES_HEIGHT_MULTIPLE.value)
         self.preview_video_path = None
         self.is_previewing = False
         self.video_capture = None
@@ -226,67 +231,16 @@ class SlideshowView:
 
     def draw_no_image_message(self):
         """Draw message when no images are loaded."""
-        msg1 = "No images loaded"
-        msg2 = "All from Folder: Add all images from a folder"
-        msg3 = "Pick Files: Add individual images (Ctrl+Click for multiple)"
-        msg4 = "Tip: Both buttons ADD to your collection - use Clear All to start over"
+        # Center the image in the preview area
+        x = self.preview_x + (self.preview_width - self.no_images_width) // 2
+        y = self.preview_y + (self.preview_height - self.no_images_height) // 2
 
-        text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
-
-        # Calculate center positions
-        msg1_width = len(msg1) * SlideshowConstants.TEXT_SIZE.value * 0.6
-        msg2_width = len(msg2) * (SlideshowConstants.TEXT_SIZE.value - 4) * 0.6
-        msg3_width = len(msg3) * (SlideshowConstants.TEXT_SIZE.value - 4) * 0.6
-        msg4_width = len(msg4) * (SlideshowConstants.TEXT_SIZE.value - 4) * 0.6
-
-        x1 = self.preview_x + (self.preview_width - msg1_width) // 2
-        x2 = self.preview_x + (self.preview_width - msg2_width) // 2
-        x3 = self.preview_x + (self.preview_width - msg3_width) // 2
-        x4 = self.preview_x + (self.preview_width - msg4_width) // 2
-
-        y1 = self.preview_y + self.preview_height // 2 - 60
-        y2 = y1 + 40
-        y3 = y2 + 25
-        y4 = y3 + 35
-
-        # Draw main message
-        self.text_renderer.draw_text_over_image(
-            text=msg1,
-            x_px=x1,
-            y_px=y1,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=text_color_255
-        )
-
-        # Draw helper text in lighter color
-        helper_color = tuple(int(c * 255) for c in (0.5, 0.5, 0.5, 1))
-
-        self.text_renderer.draw_text_over_image(
-            text=msg2,
-            x_px=x2,
-            y_px=y2,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=helper_color
-        )
-
-        self.text_renderer.draw_text_over_image(
-            text=msg3,
-            x_px=x3,
-            y_px=y3,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=helper_color
-        )
-
-        self.text_renderer.draw_text_over_image(
-            text=msg4,
-            x_px=x4,
-            y_px=y4,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=helper_color
+        draw_texture(
+            self.no_images_texture,
+            x,
+            y,
+            self.no_images_width,
+            self.no_images_height
         )
 
     def draw_controls(self):
