@@ -300,12 +300,6 @@ class SlideshowView:
         self.draw_button("Preview", button_x, button_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        self.draw_button("Previous", button_x, button_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button("Next", button_x, button_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
         self.draw_button(f"Shuffle: {'ON' if self.image_loader.shuffle_enabled else 'OFF'}", button_x, button_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
@@ -495,16 +489,6 @@ class SlideshowView:
 
         if self.is_button_clicked(x, y, button_x, button_y):
             self.generate_preview()
-            return
-
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_button_clicked(x, y, button_x, button_y):
-            self.image_loader.previous_image()
-            return
-
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_button_clicked(x, y, button_x, button_y):
-            self.image_loader.next_image()
             return
 
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
