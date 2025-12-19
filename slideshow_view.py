@@ -461,7 +461,7 @@ class SlideshowView:
             if current_path:
                 filename = current_path.name
                 filename_y = self.preview_y + self.preview_height + (text_size // 2)
-                filename_x = self.preview_x + ViewConstants.TITLE_X_OFFSET.value
+                filename_x = self.preview_x
 
                 max_chars = SlideshowConstants.FILENAME_MAX_CHARS.value
                 if len(filename) > max_chars:
