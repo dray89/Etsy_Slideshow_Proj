@@ -42,8 +42,10 @@ class SlideshowView:
 
         transition_options = ["Transition"] + [t.value for t in TransitionType]
         panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+        row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
+        row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
         dropdown_x = self.preview_x
-        dropdown_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
+        dropdown_y = row2_y
         self.transition_dropdown = Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
 
         self.save_progress_view = SaveProgressView()
@@ -301,19 +303,30 @@ class SlideshowView:
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
         row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        # Row 1: Transition dropdown is already at this position, calculate other buttons after it
+        # Row 1: File operations
+        button_x = self.preview_x
+
+        self.draw_button("All from Folder", button_x, row1_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button("Pick Files", button_x, row1_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button("Clear All", button_x, row1_y)
+
+        # Row 2: Transition dropdown is already at this position, calculate other buttons after it
         dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
         button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
 
-        self.draw_button(f"Loop: {'ON' if self.image_loader.loop_enabled else 'OFF'}", button_x, row1_y)
+        self.draw_button(f"Loop: {'ON' if self.image_loader.loop_enabled else 'OFF'}", button_x, row2_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         # FPS controls
-        self.draw_small_button("-", button_x, row1_y)
+        self.draw_small_button("-", button_x, row2_y)
         button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.FPS_BUTTON_MARGIN.value
 
         fps_label_x = button_x
-        fps_label_y = row1_y + 12
+        fps_label_y = row2_y + 12
 
         text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
 
@@ -327,21 +340,10 @@ class SlideshowView:
         )
 
         button_x += SlideshowConstants.FPS_LABEL_WIDTH.value
-        self.draw_small_button("+", button_x, row1_y)
-
-        # Row 2
-        button_x = self.preview_x
+        self.draw_small_button("+", button_x, row2_y)
+        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button("Preview", button_x, row2_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button("All from Folder", button_x, row2_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button("Pick Files", button_x, row2_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button("Clear All", button_x, row2_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button("Export Video", button_x, row2_y)
@@ -489,44 +491,44 @@ class SlideshowView:
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
         row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        # Row 1: Transition dropdown is already at this position, calculate other buttons after it
-        dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
-        button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
-
-        if self.is_button_clicked(x, y, button_x, row1_y):
-            self.image_loader.toggle_loop()
-            return
-
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_small_button_clicked(x, y, button_x, row1_y):
-            self.adjust_fps(-1)
-            return
-
-        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.FPS_BUTTON_MARGIN.value + SlideshowConstants.FPS_LABEL_WIDTH.value
-        if self.is_small_button_clicked(x, y, button_x, row1_y):
-            self.adjust_fps(1)
-            return
-
-        # Row 2
+        # Row 1: File operations
         button_x = self.preview_x
 
-        if self.is_button_clicked(x, y, button_x, row2_y):
-            self.generate_preview()
-            return
-
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_button_clicked(x, y, button_x, row2_y):
+        if self.is_button_clicked(x, y, button_x, row1_y):
             self.load_folder()
             return
 
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_button_clicked(x, y, button_x, row2_y):
+        if self.is_button_clicked(x, y, button_x, row1_y):
             self.load_files()
             return
 
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_button_clicked(x, y, button_x, row2_y):
+        if self.is_button_clicked(x, y, button_x, row1_y):
             self.clear_all_images()
+            return
+
+        # Row 2: Transition dropdown is already at this position, calculate other buttons after it
+        dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
+        button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
+
+        if self.is_button_clicked(x, y, button_x, row2_y):
+            self.image_loader.toggle_loop()
+            return
+
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_small_button_clicked(x, y, button_x, row2_y):
+            self.adjust_fps(-1)
+            return
+
+        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.FPS_BUTTON_MARGIN.value + SlideshowConstants.FPS_LABEL_WIDTH.value
+        if self.is_small_button_clicked(x, y, button_x, row2_y):
+            self.adjust_fps(1)
+            return
+
+        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, row2_y):
+            self.generate_preview()
             return
 
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
