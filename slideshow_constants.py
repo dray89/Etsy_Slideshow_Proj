@@ -12,6 +12,7 @@ class SlideshowConstants(Enum):
 
     PREVIEW_WIDTH = 800
     PREVIEW_HEIGHT = 800
+    PREVIEW_IMAGE_PADDING = 20
 
     EXPORT_1_1_WIDTH = 1080
     EXPORT_1_1_HEIGHT = 1080

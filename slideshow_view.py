@@ -13,6 +13,8 @@ from dropdown import Dropdown
 import numpy as np
 from PIL import Image as PILImage
 from save_progress_view import SaveProgressView
+from PIL import Image
+import cv2
 
 logger = AsyncLogger(app_name="Art Slideshow Studio")
 
@@ -118,31 +120,24 @@ class SlideshowView:
         if not current_path:
             return
 
-        from PIL import Image
+        
         try:
             img = Image.open(current_path)
             img_width, img_height = img.size
 
             # Add padding to ensure image doesn't touch edges
-            padding = 20
+            padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
             max_width = self.preview_width - (padding * 2)
             max_height = self.preview_height - (padding * 2)
 
             aspect_ratio = img_width / img_height
             preview_ratio = max_width / max_height
 
-            if aspect_ratio > preview_ratio:
-                # Image is wider - fit to width
-                draw_width = max_width
-                draw_height = int(max_width / aspect_ratio)
-            else:
-                # Image is taller - fit to height
-                draw_height = max_height
-                draw_width = int(max_height * aspect_ratio)
+            self.draw_width, self.draw_height = self.dimensions(aspect_ratio, preview_ratio, max_width, max_height)
 
             # Center the image in the preview area
-            x_offset = (self.preview_width - draw_width) // 2
-            y_offset = (self.preview_height - draw_height) // 2
+            x_offset = self.x_offset
+            y_offset = self.y_offset
 
             draw_texture(
                 texture_id,
@@ -155,10 +150,31 @@ class SlideshowView:
         except Exception as e:
             logger.error(f"Error drawing image", exception=e)
 
+    @property
+    def x_offset(self):
+        return (self.preview_width - self.draw_width) // 2
+
+    @property
+    def y_offset(self):
+        return (self.preview_height - self.draw_height) // 2
+
+    def dimensions(self, aspect_ratio, preview_ratio, max_width, max_height):
+        if aspect_ratio > preview_ratio:
+            # Image is wider - fit to width
+            draw_width = max_width
+            draw_height = int(max_width / aspect_ratio)
+        else:
+            # Image is taller - fit to height
+            draw_height = max_height
+            draw_width = int(max_height * aspect_ratio)
+
+        return draw_width, draw_height
+
+
     def draw_video_preview(self):
         """Draw video preview from temp file."""
         try:
-            import cv2
+            
 
             if self.video_capture is None and self.preview_video_path and self.preview_video_path.exists():
                 self.video_capture = cv2.VideoCapture(str(self.preview_video_path))
@@ -202,22 +218,17 @@ class SlideshowView:
                 if self.video_frame_texture:
                     img_width, img_height = self.video_frame_width, self.video_frame_height
 
-                    padding = 20
+                    padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
                     max_width = self.preview_width - (padding * 2)
                     max_height = self.preview_height - (padding * 2)
 
                     aspect_ratio = img_width / img_height
                     preview_ratio = max_width / max_height
 
-                    if aspect_ratio > preview_ratio:
-                        draw_width = max_width
-                        draw_height = int(max_width / aspect_ratio)
-                    else:
-                        draw_height = max_height
-                        draw_width = int(max_height * aspect_ratio)
+                    self.draw_width, self.draw_height = self.dimensions(aspect_ratio, preview_ratio, max_width, max_height)
 
-                    x_offset = (self.preview_width - draw_width) // 2
-                    y_offset = (self.preview_height - draw_height) // 2
+                    x_offset = self.x_offset
+                    y_offset = self.y_offset
 
                     draw_texture(
                         self.video_frame_texture,
@@ -461,7 +472,7 @@ class SlideshowView:
             if current_path:
                 filename = current_path.name
                 filename_y = self.preview_y + self.preview_height + (text_size // 2)
-                filename_x = self.preview_x
+                filename_x = self.preview_x + self.x_offset
 
                 max_chars = SlideshowConstants.FILENAME_MAX_CHARS.value
                 if len(filename) > max_chars:
