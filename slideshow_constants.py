@@ -38,12 +38,7 @@ class SlideshowConstants(Enum):
 
     TEXT_COLOR = (0.2, 0.2, 0.2, 1)
 
-    # Info text positioning
-    INFO_Y_OFFSET = 20
-    INFO_COUNTER_Y_OFFSET = 25
-    INFO_X_FROM_RIGHT = 200
-    FILENAME_Y_OFFSET = 5
-    FILENAME_X_OFFSET = 10
+    # Info text
     FILENAME_MAX_CHARS = 80
 
     # No images loaded message

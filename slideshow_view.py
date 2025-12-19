@@ -412,8 +412,10 @@ class SlideshowView:
             return
 
         text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
-        info_y = ViewConstants.CARD_Y.value + SlideshowConstants.INFO_Y_OFFSET.value
-        info_x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value - SlideshowConstants.INFO_X_FROM_RIGHT.value
+
+        # Position info text on same line as app title, aligned to right
+        info_y = ViewConstants.CARD_Y.value + ViewConstants.TITLE_Y_OFFSET.value
+        text_size = SlideshowConstants.TEXT_SIZE.value
 
         # Calculate and display video duration
         total_seconds = self.image_loader.get_image_count() / self.current_fps
@@ -426,6 +428,9 @@ class SlideshowView:
         else:
             duration_text = f"Duration: {minutes}:{seconds:02d}"
 
+        # Position from right edge with same margin as title
+        info_x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value - ViewConstants.TITLE_X_OFFSET.value - (len(duration_text) * text_size // 2)
+
         self.text_renderer.draw_text_over_image(
             text=duration_text,
             x_px=info_x,
@@ -437,25 +442,26 @@ class SlideshowView:
 
         # Only show image counter and filename when not previewing
         if not self.is_previewing:
-            # Draw image counter below duration
-            counter_y = info_y + SlideshowConstants.INFO_COUNTER_Y_OFFSET.value
+            # Draw image counter below duration (spaced by text size * 1.5)
+            counter_y = info_y + int(text_size * 1.5)
             counter_text = f"Image {self.image_loader.current_index + 1} / {self.image_loader.get_image_count()}"
+            counter_x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value - ViewConstants.TITLE_X_OFFSET.value - (len(counter_text) * text_size // 2)
 
             self.text_renderer.draw_text_over_image(
                 text=counter_text,
-                x_px=info_x,
+                x_px=counter_x,
                 y_px=counter_y,
                 screen_w=ViewConstants.WINDOW_WIDTH.value,
                 screen_h=ViewConstants.WINDOW_HEIGHT.value,
                 color=text_color_255
             )
 
-            # Draw filename below preview area
+            # Draw filename below preview area (spaced by half text size)
             current_path = self.image_loader.get_current_image()
             if current_path:
                 filename = current_path.name
-                filename_y = self.preview_y + self.preview_height + SlideshowConstants.FILENAME_Y_OFFSET.value
-                filename_x = self.preview_x + SlideshowConstants.FILENAME_X_OFFSET.value
+                filename_y = self.preview_y + self.preview_height + (text_size // 2)
+                filename_x = self.preview_x + ViewConstants.TITLE_X_OFFSET.value
 
                 max_chars = SlideshowConstants.FILENAME_MAX_CHARS.value
                 if len(filename) > max_chars:
