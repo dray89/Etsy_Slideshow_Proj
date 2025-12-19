@@ -37,6 +37,12 @@ class SlideshowConstants(Enum):
     NO_IMAGES_WIDTH_MULTIPLE = 0.6
     NO_IMAGES_HEIGHT_MULTIPLE = 0.6
 
+    # Navigation arrows
+    ARROW_WIDTH = 60
+    ARROW_ALPHA = 0.7
+    ARROW_COLOR = (1, 1, 1)
+    ARROW_TEXT_SIZE = 48
+
     BUTTON_COLOR = (0.95, 0.95, 0.95, 1)
     BUTTON_HOVER_COLOR = (0.85, 0.85, 0.85, 1)
     BUTTON_TEXT_COLOR = (0.2, 0.2, 0.2, 1)

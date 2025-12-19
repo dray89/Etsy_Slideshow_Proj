@@ -53,6 +53,7 @@ class SlideshowView:
         self.no_images_texture, no_images_img = gl.load_texture(resource_path('assets/no_images_loaded.png'), transpose=False)
         self.no_images_width = int(no_images_img.width * SlideshowConstants.NO_IMAGES_WIDTH_MULTIPLE.value)
         self.no_images_height = int(no_images_img.height * SlideshowConstants.NO_IMAGES_HEIGHT_MULTIPLE.value)
+
         self.preview_video_path = None
         self.is_previewing = False
         self.video_capture = None
@@ -69,6 +70,8 @@ class SlideshowView:
         else:
             self.draw_preview_area()
             self.draw_current_image()
+            if self.image_loader.get_image_count() > 0 and not self.is_previewing:
+                self.draw_navigation_arrows()
             self.draw_controls()
             self.draw_info_text()
             self.draw_transition_selector()
@@ -241,6 +244,48 @@ class SlideshowView:
             y,
             self.no_images_width,
             self.no_images_height
+        )
+
+    def draw_navigation_arrows(self):
+        """Draw left and right navigation arrows on preview area."""
+        arrow_width = SlideshowConstants.ARROW_WIDTH.value
+        arrow_color = SlideshowConstants.ARROW_COLOR.value
+        arrow_alpha = SlideshowConstants.ARROW_ALPHA.value
+
+        # Left arrow background
+        left_x = self.preview_x
+        arrow_y = self.preview_y
+        arrow_height = self.preview_height
+
+        draw_rect(left_x, arrow_y, arrow_width, arrow_height, (*arrow_color, arrow_alpha))
+
+        # Right arrow background
+        right_x = self.preview_x + self.preview_width - arrow_width
+        draw_rect(right_x, arrow_y, arrow_width, arrow_height, (*arrow_color, arrow_alpha))
+
+        # Draw arrow symbols
+        left_arrow_text = "◀"
+        right_arrow_text = "▶"
+
+        text_color = tuple(int(c * 255) for c in (0, 0, 0, 1))
+        arrow_text_y = self.preview_y + (self.preview_height // 2) - 20
+
+        self.text_renderer.draw_text_over_image(
+            text=left_arrow_text,
+            x_px=left_x + 15,
+            y_px=arrow_text_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=text_color
+        )
+
+        self.text_renderer.draw_text_over_image(
+            text=right_arrow_text,
+            x_px=right_x + 15,
+            y_px=arrow_text_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=text_color
         )
 
     def draw_controls(self):
@@ -433,6 +478,15 @@ class SlideshowView:
                         break
             return
 
+        # Check navigation arrow clicks
+        arrow_click = self.check_arrow_click(x, y)
+        if arrow_click == 'left':
+            self.image_loader.previous_image()
+            return
+        elif arrow_click == 'right':
+            self.image_loader.next_image()
+            return
+
         panel_y = self.preview_y + self.preview_height + 20
         button_y = panel_y + 10
         button_x = self.preview_x
@@ -508,6 +562,33 @@ class SlideshowView:
         btn_width = 40
         return (btn_x <= click_x <= btn_x + btn_width and
                 btn_y <= click_y <= btn_y + SlideshowConstants.BUTTON_HEIGHT.value)
+
+    def check_arrow_click(self, x: int, y: int) -> str:
+        """Check if navigation arrow was clicked.
+
+        Returns:
+            'left' if left arrow clicked, 'right' if right arrow clicked, None otherwise
+        """
+        if self.image_loader.get_image_count() == 0 or self.is_previewing:
+            return None
+
+        arrow_width = SlideshowConstants.ARROW_WIDTH.value
+        left_x = self.preview_x
+        right_x = self.preview_x + self.preview_width - arrow_width
+
+        # Check if click is within preview area vertically
+        if not (self.preview_y <= y <= self.preview_y + self.preview_height):
+            return None
+
+        # Check left arrow
+        if left_x <= x <= left_x + arrow_width:
+            return 'left'
+
+        # Check right arrow
+        if right_x <= x <= right_x + arrow_width:
+            return 'right'
+
+        return None
 
     def generate_preview(self):
         """Generate preview video."""
