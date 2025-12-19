@@ -7,7 +7,7 @@ from icon import Icon
 from background import Background
 from view_constants import ViewConstants, AppConstants
 from gui import AppWindowConstants
-from helpers import draw_rect, resource_path
+from helpers import draw_rect, resource_path, draw_texture
 from async_logger import AsyncLogger
 import logging
 
@@ -50,6 +50,11 @@ class App:
 
             # Create the background (shared by all views)
             self.background = Background(resource_path('assets/background.png'))
+
+            # Load app name logo
+            self.app_name_texture, app_name_img = gl.load_texture(resource_path('assets/app_name.png'), transpose=True)
+            self.app_name_width = int(app_name_img.width * ViewConstants.TITLE_WIDTH_MULTIPLE.value)
+            self.app_name_height = int(app_name_img.height * ViewConstants.TITLE_HEIGHT_MULTIPLE.value)
 
             # Create the view manager with all screens (pass background reference)
             self.view_manager = ViewManager(self.background)
@@ -104,6 +109,19 @@ class App:
         # Draw the background ONCE (shows as border around views)
         self.background.draw()
 
+    def draw_title(self):
+        """Draw the app name logo."""
+        title_x = ViewConstants.CARD_X.value + ViewConstants.TITLE_X_OFFSET.value
+        title_y = ViewConstants.CARD_Y.value + ViewConstants.TITLE_Y_OFFSET.value
+
+        draw_texture(
+            self.app_name_texture,
+            title_x,
+            title_y,
+            self.app_name_width,
+            self.app_name_height
+        )
+
     def draw(self):
         """Render sidebar, background, and current view."""
 
@@ -113,6 +131,9 @@ class App:
             return
 
         self.render_sidebar_and_background()
+
+        # Draw the app title
+        self.draw_title()
 
         # Draw the current view (only card + content)
         current_view = self.view_manager.get_current_view()

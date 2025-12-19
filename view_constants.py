@@ -27,6 +27,12 @@ class ViewConstants(Enum):
     # Typography
     FONT_TYPE = "verdana.ttf"
 
+    # App title logo
+    TITLE_X_OFFSET = 20
+    TITLE_Y_OFFSET = 20
+    TITLE_WIDTH_MULTIPLE = 0.5
+    TITLE_HEIGHT_MULTIPLE = 0.5
+
 class AppConstants(Enum):
     """Application-wide configuration constants."""
     # Scrolling

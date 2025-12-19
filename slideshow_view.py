@@ -8,7 +8,7 @@ from image_loader import ImageLoader
 from video_exporter import VideoExporter
 from view_constants import ViewConstants
 from async_logger import AsyncLogger
-from helpers import draw_rect, draw_texture, draw_rect_outline
+from helpers import draw_rect, draw_texture, draw_rect_outline, resource_path
 from dropdown import Dropdown
 import numpy as np
 from PIL import Image as PILImage
@@ -69,22 +69,6 @@ class SlideshowView:
             self.draw_info_text()
             self.draw_transition_selector()
             self.transition_dropdown.draw_list()
-
-    def draw_title(self):
-        """Draw the title text."""
-        title_x = ViewConstants.CARD_X.value + 20
-        title_y = ViewConstants.CARD_Y.value + 20
-
-        text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
-
-        self.text_renderer.draw_text_over_image(
-            text="Art Slideshow Studio",
-            x_px=title_x,
-            y_px=title_y,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=text_color_255
-        )
 
     def draw_preview_area(self):
         """Draw the preview area background."""
