@@ -62,7 +62,6 @@ class SlideshowView:
         if self.show_progress:
             self.save_progress_view.draw()
         else:
-            self.draw_title()
             self.draw_preview_area()
             self.draw_current_image()
             self.draw_controls()
