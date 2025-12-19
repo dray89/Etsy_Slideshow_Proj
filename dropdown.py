@@ -9,7 +9,7 @@ class DropdownConstants(Enum):
 
     DROPDOWN_HEIGHT = 40
     DROPDOWN_ITEM_HEIGHT = 30
-    DROPDOWN_MAX_VISIBLE_ITEMS = 10
+    DROPDOWN_MAX_VISIBLE_ITEMS = 3
     DROPDOWN_PADDING = 10
 
     # Colors
