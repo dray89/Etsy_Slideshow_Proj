@@ -236,6 +236,12 @@ class App:
         yoffset : float
             Vertical scroll amount (positive = scroll up, negative = scroll down).
         """
+        # Get mouse position and forward to current view for dropdown scrolling
+        x, y = glfw.get_cursor_pos(window)
+        current_view = self.view_manager.get_current_view()
+        if hasattr(current_view, "handle_scroll"):
+            current_view.handle_scroll(int(x), int(y), yoffset)
+
         # Update scroll offset (inverted: positive yoffset = scroll up = decrease offset)
         self.scroll_offset -= yoffset * AppConstants.SCROLL_SPEED.value
 
