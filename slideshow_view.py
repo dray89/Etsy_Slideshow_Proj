@@ -28,7 +28,6 @@ class SlideshowView:
 
         self.is_playing = False
         self.current_fps = SlideshowConstants.DEFAULT_FPS.value
-        self.background_mode = BackgroundMode.WHITE
         self.export_format = ExportFormat.SQUARE_1_1
 
         self.last_frame_time = time.time()
@@ -83,14 +82,12 @@ class SlideshowView:
 
     def draw_preview_area(self):
         """Draw the preview area background."""
-        bg_color = SlideshowConstants.DEFAULT_BG_COLOR.value if self.background_mode == BackgroundMode.WHITE else SlideshowConstants.ALT_BG_COLOR.value
-
         draw_rect(
             self.preview_x,
             self.preview_y,
             self.preview_width,
             self.preview_height,
-            bg_color
+            SlideshowConstants.DEFAULT_BG_COLOR.value
         )
 
         border_color = (0.8, 0.8, 0.8, 1)
@@ -308,9 +305,6 @@ class SlideshowView:
         button_y += SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
         button_x = self.preview_x
 
-        self.draw_button(f"BG: {self.background_mode.value}", button_x, button_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
         self.draw_button("All from Folder", button_x, button_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
@@ -505,11 +499,6 @@ class SlideshowView:
         button_x = self.preview_x
 
         if self.is_button_clicked(x, y, button_x, button_y):
-            self.toggle_background()
-            return
-
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_button_clicked(x, y, button_x, button_y):
             self.load_folder()
             return
 
@@ -617,15 +606,6 @@ class SlideshowView:
         thread = threading.Thread(target=preview_thread)
         thread.daemon = True
         thread.start()
-
-    def toggle_background(self):
-        """Toggle background color."""
-        self.background_mode = BackgroundMode.BLACK if self.background_mode == BackgroundMode.WHITE else BackgroundMode.WHITE
-
-        if self.background_mode == BackgroundMode.WHITE:
-            self.video_exporter.set_background_color((255, 255, 255))
-        else:
-            self.video_exporter.set_background_color((0, 0, 0))
 
     def load_folder(self):
         """Load images from folder."""
