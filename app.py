@@ -52,7 +52,7 @@ class App:
             self.background = Background(resource_path('assets/background.png'))
 
             # Load app name logo
-            self.app_name_texture, app_name_img = gl.load_texture(resource_path('assets/app_name.png'), transpose=True)
+            self.app_name_texture, app_name_img = gl.load_texture(resource_path('assets/app_name.png'), transpose=False)
             self.app_name_width = int(app_name_img.width * ViewConstants.TITLE_WIDTH_MULTIPLE.value)
             self.app_name_height = int(app_name_img.height * ViewConstants.TITLE_HEIGHT_MULTIPLE.value)
 
