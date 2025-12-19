@@ -171,8 +171,15 @@ class SlideshowView:
                     ret, frame = self.video_capture.read()
 
                     if not ret:
-                        self.video_capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                        ret, frame = self.video_capture.read()
+                        if self.image_loader.loop_enabled:
+                            self.video_capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                            ret, frame = self.video_capture.read()
+                        else:
+                            self.is_previewing = False
+                            if self.video_capture:
+                                self.video_capture.release()
+                                self.video_capture = None
+                            return
 
                     if ret:
                         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -297,9 +304,6 @@ class SlideshowView:
         # Row 1: Transition dropdown is already at this position, calculate other buttons after it
         dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
         button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button(f"Shuffle: {'ON' if self.image_loader.shuffle_enabled else 'OFF'}", button_x, row1_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button(f"Loop: {'ON' if self.image_loader.loop_enabled else 'OFF'}", button_x, row1_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
@@ -489,11 +493,6 @@ class SlideshowView:
         dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
         button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
 
-        if self.is_button_clicked(x, y, button_x, row1_y):
-            self.image_loader.toggle_shuffle()
-            return
-
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
         if self.is_button_clicked(x, y, button_x, row1_y):
             self.image_loader.toggle_loop()
             return
