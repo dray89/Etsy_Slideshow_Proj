@@ -47,6 +47,7 @@ class SlideshowView:
         self.transition_duration = TransitionConstants.DEFAULT_DURATION.value
 
         self.transition_dropdown = self.transition_dropdown()
+        self.aspect_ratio_dropdown = self.aspect_ratio_dropdown()
 
         self.save_progress_view = SaveProgressView()
         self.show_progress = False
@@ -79,9 +80,18 @@ class SlideshowView:
         panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
         row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
-        dropdown_x = self.preview_x
+        dropdown_x = self.preview_x + 150 + SlideshowConstants.BUTTON_MARGIN.value
         dropdown_y = row2_y
         return Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
+
+    def aspect_ratio_dropdown(self):
+        aspect_ratio_options = [f.value for f in ExportFormat]
+        panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+        row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
+        row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
+        dropdown_x = self.preview_x
+        dropdown_y = row2_y
+        return Dropdown(dropdown_x, dropdown_y, 150, aspect_ratio_options, 0)
 
     def draw(self):
         """Draw the slideshow view."""
@@ -104,6 +114,7 @@ class SlideshowView:
             self.draw_image_counter(SlideshowConstants.SMALL_TEXT.value)
             self.draw_filename(SlideshowConstants.SMALL_TEXT.value)
 
+            self.aspect_ratio_dropdown.draw_list()
             self.transition_dropdown.draw_list()
 
     def draw_video_controls(self):
@@ -388,9 +399,12 @@ class SlideshowView:
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button("Clear All", button_x, row1_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        # Row 2: Transition dropdown is already at this position, calculate other buttons after it
-        dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
+        self.draw_button("Preview", button_x, row1_y)
+
+        # Row 2: Aspect ratio dropdown first, then transition dropdown, then other buttons
+        dropdown_right = self.aspect_ratio_dropdown.x + self.aspect_ratio_dropdown.width
         button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button(f"Loop: {'ON' if self.image_loader.loop_enabled else 'OFF'}", button_x, row2_y)
@@ -416,10 +430,8 @@ class SlideshowView:
 
         button_x += SlideshowConstants.FPS_LABEL_WIDTH.value
         self.draw_small_button("+", button_x, row2_y)
-        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        self.draw_button("Preview", button_x, row2_y)
-
+        self.draw_aspect_ratio_selector()
         self.draw_transition_selector()
 
     def draw_button(self, label: str, x: int, y: int):
@@ -581,13 +593,19 @@ class SlideshowView:
         """Draw transition selector dropdown."""
         self.transition_dropdown.draw()
 
+    def draw_aspect_ratio_selector(self):
+        """Draw aspect ratio selector dropdown."""
+        self.aspect_ratio_dropdown.draw()
+
     def handle_scroll(self, x: int, y: int, scroll_y: float):
         """Handle scroll events."""
         self.transition_dropdown.handle_scroll(x, y, scroll_y)
+        self.aspect_ratio_dropdown.handle_scroll(x, y, scroll_y)
 
     def handle_mouse_move(self, x: int, y: int):
         """Handle mouse movement."""
         self.transition_dropdown.handle_mouse_move(x, y)
+        self.aspect_ratio_dropdown.handle_mouse_move(x, y)
 
     def handle_key(self, key, scancode, action, mods, window):
         """Handle keyboard input."""
@@ -623,6 +641,14 @@ class SlideshowView:
             if self.is_button_clicked(x, y, button_x, button_y):
                 self.export_video()
                 return
+            return
+
+        if self.aspect_ratio_dropdown.handle_click(x, y):
+            selected_value = self.aspect_ratio_dropdown.get_selected_value()
+            for format_option in ExportFormat:
+                if format_option.value == selected_value:
+                    self.export_format = format_option
+                    break
             return
 
         if self.transition_dropdown.handle_click(x, y):
@@ -666,8 +692,13 @@ class SlideshowView:
             self.clear_all_images()
             return
 
-        # Row 2: Transition dropdown is already at this position, calculate other buttons after it
-        dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, row1_y):
+            self.generate_preview()
+            return
+
+        # Row 2: Aspect ratio dropdown is first, calculate other buttons after it
+        dropdown_right = self.aspect_ratio_dropdown.x + self.aspect_ratio_dropdown.width
         button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
 
         if self.is_button_clicked(x, y, button_x, row2_y):
@@ -682,11 +713,6 @@ class SlideshowView:
         button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.FPS_BUTTON_MARGIN.value + SlideshowConstants.FPS_LABEL_WIDTH.value
         if self.is_small_button_clicked(x, y, button_x, row2_y):
             self.adjust_fps(1)
-            return
-
-        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_button_clicked(x, y, button_x, row2_y):
-            self.generate_preview()
             return
 
     def is_button_clicked(self, click_x: int, click_y: int, btn_x: int, btn_y: int) -> bool:
