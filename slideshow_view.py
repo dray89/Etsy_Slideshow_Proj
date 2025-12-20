@@ -8,7 +8,7 @@ from image_loader import ImageLoader
 from video_exporter import VideoExporter
 from view_constants import ViewConstants
 from async_logger import AsyncLogger
-from helpers import draw_rect, draw_texture, draw_rect_outline, resource_path
+from helpers import draw_rect, draw_texture, draw_rect_outline, resource_path, calculate_text_width
 from dropdown import Dropdown
 import numpy as np
 from PIL import Image as PILImage
@@ -42,13 +42,7 @@ class SlideshowView:
         self.transition_type = TransitionType.NONE
         self.transition_duration = TransitionConstants.DEFAULT_DURATION.value
 
-        transition_options = ["Transition"] + [t.value for t in TransitionType]
-        panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
-        row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
-        row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
-        dropdown_x = self.preview_x
-        dropdown_y = row2_y
-        self.transition_dropdown = Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
+        self.transition_dropdown = self.transition_dropdown()
 
         self.save_progress_view = SaveProgressView()
         self.show_progress = False
@@ -70,6 +64,19 @@ class SlideshowView:
         self.video_frame_height = 0
         self.last_video_frame_time = time.time()
 
+        self.draw_width = 0
+        self.draw_height = 0
+        self.counter_width = 0
+
+    def transition_dropdown(self):
+        transition_options = ["Transition"] + [t.value for t in TransitionType]
+        panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+        row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
+        row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
+        dropdown_x = self.preview_x
+        dropdown_y = row2_y
+        return Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
+
     def draw(self):
         """Draw the slideshow view."""
 
@@ -78,10 +85,19 @@ class SlideshowView:
         else:
             self.draw_preview_area()
             self.draw_current_image()
-            if self.image_loader.get_image_count() > 0 and not self.is_previewing:
-                self.draw_navigation_arrows()
-            self.draw_controls()
-            self.draw_info_text()
+
+            # Only show image counter and filename when not previewing
+            if not self.is_previewing:
+                self.draw_controls()
+
+                if self.image_loader.get_image_count() > 0:
+                    self.draw_navigation_arrows()
+
+                self.draw_info_text()
+                self.draw_image_counter(SlideshowConstants.SMALL_TEXT.value)
+                self.draw_filename(SlideshowConstants.SMALL_TEXT.value)
+
+            
             self.draw_transition_selector()
             self.transition_dropdown.draw_list()
 
@@ -143,8 +159,8 @@ class SlideshowView:
                 texture_id,
                 self.preview_x + x_offset,
                 self.preview_y + y_offset,
-                draw_width,
-                draw_height
+                self.draw_width,
+                self.draw_height
             )
 
         except Exception as e:
@@ -234,8 +250,8 @@ class SlideshowView:
                         self.video_frame_texture,
                         self.preview_x + x_offset,
                         self.preview_y + y_offset,
-                        draw_width,
-                        draw_height
+                        self.draw_width,
+                        self.draw_height
                     )
 
         except ImportError:
@@ -423,6 +439,7 @@ class SlideshowView:
             return
 
         text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
+        self.text_color_255 = text_color_255
 
         # Position info text on same line as app title, aligned to right
         info_y = ViewConstants.CARD_Y.value + ViewConstants.TITLE_Y_OFFSET.value
@@ -451,41 +468,50 @@ class SlideshowView:
             color=text_color_255
         )
 
-        # Only show image counter and filename when not previewing
-        if not self.is_previewing:
-            # Draw image counter below duration (spaced by text size * 1.5)
-            counter_y = info_y + int(text_size * 1.5)
-            counter_text = f"Image {self.image_loader.current_index + 1} / {self.image_loader.get_image_count()}"
-            counter_x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value - ViewConstants.TITLE_X_OFFSET.value - (len(counter_text) * text_size // 2)
+
+
+
+
+    def draw_image_counter(self, text_size):
+        # Draw image counter below duration (spaced by text size * 1.5)
+        counter_y = self.image_info_y(text_size)
+        counter_text = f"Image {self.image_loader.current_index + 1} / {self.image_loader.get_image_count()}"
+        counter_x = self.preview_x + self.x_offset
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
+        self.counter_width = calculate_text_width(counter_text, text_size, self.text_renderer.font)
+
+        self.text_renderer.draw_text_over_image(
+            text=counter_text,
+            x_px=counter_x,
+            y_px=counter_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=self.text_color_255
+        )
+
+    def image_info_y(self, text_size):
+        return self.preview_y + self.preview_height + (text_size // 2)
+
+    def draw_filename(self, text_size):
+        # Draw filename below preview area (spaced by half text size)
+        current_path = self.image_loader.get_current_image()
+        if current_path:
+            filename = current_path.name
+            filename_y = self.image_info_y(text_size)
+            filename_x = self.preview_x + self.x_offset + self.counter_width + SlideshowConstants.COUNTER_FILENAME_SPACING.value
+
+            max_chars = SlideshowConstants.FILENAME_MAX_CHARS.value
+            if len(filename) > max_chars:
+                filename = filename[:max_chars-3] + "..."
 
             self.text_renderer.draw_text_over_image(
-                text=counter_text,
-                x_px=counter_x,
-                y_px=counter_y,
+                text=filename,
+                x_px=filename_x,
+                y_px=filename_y,
                 screen_w=ViewConstants.WINDOW_WIDTH.value,
                 screen_h=ViewConstants.WINDOW_HEIGHT.value,
-                color=text_color_255
+                color=self.text_color_255
             )
-
-            # Draw filename below preview area (spaced by half text size)
-            current_path = self.image_loader.get_current_image()
-            if current_path:
-                filename = current_path.name
-                filename_y = self.preview_y + self.preview_height + (text_size // 2)
-                filename_x = self.preview_x + self.x_offset
-
-                max_chars = SlideshowConstants.FILENAME_MAX_CHARS.value
-                if len(filename) > max_chars:
-                    filename = filename[:max_chars-3] + "..."
-
-                self.text_renderer.draw_text_over_image(
-                    text=filename,
-                    x_px=filename_x,
-                    y_px=filename_y,
-                    screen_w=ViewConstants.WINDOW_WIDTH.value,
-                    screen_h=ViewConstants.WINDOW_HEIGHT.value,
-                    color=text_color_255
-                )
 
     def draw_transition_selector(self):
         """Draw transition selector dropdown."""

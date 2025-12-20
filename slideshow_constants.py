@@ -33,7 +33,7 @@ class SlideshowConstants(Enum):
     SLIDER_WIDTH = 200
     SLIDER_HEIGHT = 30
     SLIDER_THUMB_SIZE = 20
-
+    SMALL_TEXT = 12
     TEXT_SIZE = 16
     TITLE_SIZE = 24
 
@@ -41,6 +41,7 @@ class SlideshowConstants(Enum):
 
     # Info text
     FILENAME_MAX_CHARS = 80
+    COUNTER_FILENAME_SPACING = 15
 
     # No images loaded message
     NO_IMAGES_WIDTH_MULTIPLE = 0.6
