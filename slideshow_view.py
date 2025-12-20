@@ -397,9 +397,6 @@ class SlideshowView:
         self.draw_button("Clear All", button_x, row1_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        self.draw_button("Preview", button_x, row1_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
         self.aspect_ratio_dropdown.x = button_x
         self.aspect_ratio_dropdown.y = row1_y
         button_x += self.aspect_ratio_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
@@ -430,6 +427,9 @@ class SlideshowView:
 
         button_x += SlideshowConstants.FPS_LABEL_WIDTH.value
         self.draw_small_button("+", button_x, row1_y)
+        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button("Preview", button_x, row1_y)
 
         self.draw_aspect_ratio_selector()
         self.draw_transition_selector()
@@ -691,11 +691,6 @@ class SlideshowView:
             return
 
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_button_clicked(x, y, button_x, row1_y):
-            self.generate_preview()
-            return
-
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
         button_x += self.aspect_ratio_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
         button_x += self.transition_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
 
@@ -711,6 +706,11 @@ class SlideshowView:
         button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.FPS_BUTTON_MARGIN.value + SlideshowConstants.FPS_LABEL_WIDTH.value
         if self.is_small_button_clicked(x, y, button_x, row1_y):
             self.adjust_fps(1)
+            return
+
+        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        if self.is_button_clicked(x, y, button_x, row1_y):
+            self.generate_preview()
             return
 
     def is_button_clicked(self, click_x: int, click_y: int, btn_x: int, btn_y: int) -> bool:
