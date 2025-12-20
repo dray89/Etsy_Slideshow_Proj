@@ -398,9 +398,15 @@ class SlideshowView:
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button("Preview", button_x, row1_y)
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
-        button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
+        self.aspect_ratio_dropdown.x = button_x
+        self.aspect_ratio_dropdown.y = row1_y
+        button_x += self.aspect_ratio_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.transition_dropdown.x = button_x
+        self.transition_dropdown.y = row1_y
+        button_x += self.transition_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button(f"Loop: {'ON' if self.image_loader.loop_enabled else 'OFF'}", button_x, row1_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
@@ -689,8 +695,9 @@ class SlideshowView:
             self.generate_preview()
             return
 
-        dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
-        button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
+        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        button_x += self.aspect_ratio_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
+        button_x += self.transition_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
 
         if self.is_button_clicked(x, y, button_x, row1_y):
             self.image_loader.toggle_loop()
