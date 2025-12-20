@@ -38,10 +38,11 @@ class SlideshowView:
 
         self.last_frame_time = time.time()
 
-        self.preview_x = ViewConstants.CARD_X.value + 20
-        self.preview_y = ViewConstants.CARD_Y.value + 50
-        self.preview_width = ViewConstants.CARD_WIDTH.value - 40
-        self.preview_height = ViewConstants.CARD_HEIGHT.value - SlideshowConstants.CONTROL_PANEL_HEIGHT.value - 70
+        self.preview_x = 0
+        self.preview_y = 0
+        self.preview_width = 0
+        self.preview_height = 0
+        self.update_preview_dimensions()
 
         self.transition_type = TransitionType.NONE
         self.transition_duration = TransitionConstants.DEFAULT_DURATION.value
@@ -90,6 +91,27 @@ class SlideshowView:
         dropdown_x = self.preview_x
         dropdown_y = row1_y
         return Dropdown(dropdown_x, dropdown_y, 150, aspect_ratio_options, 0)
+
+    def update_preview_dimensions(self):
+        """Update preview area dimensions based on selected aspect ratio."""
+        max_width = ViewConstants.CARD_WIDTH.value - 40
+        max_height = ViewConstants.CARD_HEIGHT.value - SlideshowConstants.CONTROL_PANEL_HEIGHT.value - 70
+
+        if self.export_format == ExportFormat.SQUARE_1_1:
+            size = min(max_width, max_height)
+            self.preview_width = size
+            self.preview_height = size
+        elif self.export_format == ExportFormat.VERTICAL_9_16:
+            aspect_ratio = 9 / 16
+            if max_width * (1 / aspect_ratio) <= max_height:
+                self.preview_width = max_width
+                self.preview_height = int(max_width * (1 / aspect_ratio))
+            else:
+                self.preview_height = max_height
+                self.preview_width = int(max_height * aspect_ratio)
+
+        self.preview_x = ViewConstants.CARD_X.value + (max_width - self.preview_width) // 2 + 20
+        self.preview_y = ViewConstants.CARD_Y.value + (max_height - self.preview_height) // 2 + 50
 
     def draw(self):
         """Draw the slideshow view."""
@@ -648,6 +670,7 @@ class SlideshowView:
             for format_option in ExportFormat:
                 if format_option.value == selected_value:
                     self.export_format = format_option
+                    self.update_preview_dimensions()
                     break
             return
 
