@@ -1,6 +1,8 @@
 import time
 from pathlib import Path
 from typing import Optional
+import tkinter as tk
+from tkinter import filedialog
 import gl_wrapper as gl
 from render_text import TextRenderer
 from slideshow_constants import SlideshowConstants, ExportFormat, BackgroundMode, TransitionType, TransitionConstants
@@ -15,6 +17,8 @@ from PIL import Image as PILImage
 from save_progress_view import SaveProgressView
 from PIL import Image
 import cv2
+import tempfile
+import threading
 
 logger = AsyncLogger(app_name="Art Slideshow Studio")
 
@@ -733,9 +737,6 @@ class SlideshowView:
             logger.warning("Export already in progress")
             return
 
-        import tempfile
-        import threading
-
         temp_dir = tempfile.gettempdir()
         self.preview_video_path = Path(temp_dir) / "art_slideshow_preview.mp4"
 
@@ -747,29 +748,26 @@ class SlideshowView:
         self.video_exporter.set_transition(self.transition_type, self.transition_duration)
         self.video_exporter.progress_callback = self.update_export_progress
 
-        def preview_thread():
-            success = self.video_exporter.export_video(self.image_loader.image_paths, str(self.preview_video_path))
-
-            import time
-            time.sleep(0.5)
-
-            self.show_progress = False
-
-            if success:
-                self.is_previewing = True
-                logger.info("Preview video generated successfully!")
-            else:
-                logger.error("Preview generation failed")
-
-        thread = threading.Thread(target=preview_thread)
+        thread = threading.Thread(target=self._run_preview_thread)
         thread.daemon = True
         thread.start()
 
+    def _run_preview_thread(self):
+        """Thread function for preview generation."""
+        success = self.video_exporter.export_video(self.image_loader.image_paths, str(self.preview_video_path))
+
+        time.sleep(0.5)
+
+        self.show_progress = False
+
+        if success:
+            self.is_previewing = True
+            logger.info("Preview video generated successfully!")
+        else:
+            logger.error("Preview generation failed")
+
     def load_folder(self):
         """Load images from folder."""
-        import tkinter as tk
-        from tkinter import filedialog
-
         root = tk.Tk()
         root.withdraw()
 
@@ -783,9 +781,6 @@ class SlideshowView:
 
     def load_files(self):
         """Load individual image files."""
-        import tkinter as tk
-        from tkinter import filedialog
-
         root = tk.Tk()
         root.withdraw()
 
@@ -815,8 +810,6 @@ class SlideshowView:
 
     def handle_file_drop(self, paths):
         """Handle dropped files/folders."""
-        from pathlib import Path
-
         logger.info(f"Files dropped: {paths}")
 
         if not paths:
@@ -847,10 +840,6 @@ class SlideshowView:
             logger.warning("No images to export")
             return
 
-        import tkinter as tk
-        from tkinter import filedialog
-        import threading
-
         root = tk.Tk()
         root.withdraw()
 
@@ -871,22 +860,22 @@ class SlideshowView:
             self.video_exporter.set_transition(self.transition_type, self.transition_duration)
             self.video_exporter.progress_callback = self.update_export_progress
 
-            def export_thread():
-                success = self.video_exporter.export_video(self.image_loader.image_paths, output_path)
-
-                import time
-                time.sleep(1)
-
-                self.show_progress = False
-
-                if success:
-                    logger.info("Video exported successfully!")
-                else:
-                    logger.error("Video export failed")
-
-            thread = threading.Thread(target=export_thread)
+            thread = threading.Thread(target=self._run_export_thread, args=(output_path,))
             thread.daemon = True
             thread.start()
+
+    def _run_export_thread(self, output_path):
+        """Thread function for video export."""
+        success = self.video_exporter.export_video(self.image_loader.image_paths, output_path)
+
+        time.sleep(1)
+
+        self.show_progress = False
+
+        if success:
+            logger.info("Video exported successfully!")
+        else:
+            logger.error("Video export failed")
 
     def adjust_fps(self, delta: int):
         """Adjust FPS value."""
