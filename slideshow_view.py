@@ -79,18 +79,16 @@ class SlideshowView:
         transition_options = ["Transition"] + [t.value for t in TransitionType]
         panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
-        row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
         dropdown_x = self.preview_x + 150 + SlideshowConstants.BUTTON_MARGIN.value
-        dropdown_y = row2_y
+        dropdown_y = row1_y
         return Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
 
     def aspect_ratio_dropdown(self):
         aspect_ratio_options = [f.value for f in ExportFormat]
         panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
-        row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
         dropdown_x = self.preview_x
-        dropdown_y = row2_y
+        dropdown_y = row1_y
         return Dropdown(dropdown_x, dropdown_y, 150, aspect_ratio_options, 0)
 
     def draw(self):
@@ -387,9 +385,7 @@ class SlideshowView:
         """Draw control panel."""
         panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
-        row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        # Row 1: File operations
         button_x = self.preview_x
 
         self.draw_button("All from Folder", button_x, row1_y)
@@ -403,19 +399,17 @@ class SlideshowView:
 
         self.draw_button("Preview", button_x, row1_y)
 
-        # Row 2: Aspect ratio dropdown first, then transition dropdown, then other buttons
-        dropdown_right = self.aspect_ratio_dropdown.x + self.aspect_ratio_dropdown.width
+        dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
         button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
 
-        self.draw_button(f"Loop: {'ON' if self.image_loader.loop_enabled else 'OFF'}", button_x, row2_y)
+        self.draw_button(f"Loop: {'ON' if self.image_loader.loop_enabled else 'OFF'}", button_x, row1_y)
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        # FPS controls
-        self.draw_small_button("-", button_x, row2_y)
+        self.draw_small_button("-", button_x, row1_y)
         button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.FPS_BUTTON_MARGIN.value
 
         fps_label_x = button_x
-        fps_label_y = row2_y + 12
+        fps_label_y = row1_y + 12
 
         text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
 
@@ -429,7 +423,7 @@ class SlideshowView:
         )
 
         button_x += SlideshowConstants.FPS_LABEL_WIDTH.value
-        self.draw_small_button("+", button_x, row2_y)
+        self.draw_small_button("+", button_x, row1_y)
 
         self.draw_aspect_ratio_selector()
         self.draw_transition_selector()
@@ -673,9 +667,7 @@ class SlideshowView:
 
         panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
-        row2_y = row1_y + SlideshowConstants.BUTTON_HEIGHT.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        # Row 1: File operations
         button_x = self.preview_x
 
         if self.is_button_clicked(x, y, button_x, row1_y):
@@ -697,21 +689,20 @@ class SlideshowView:
             self.generate_preview()
             return
 
-        # Row 2: Aspect ratio dropdown is first, calculate other buttons after it
-        dropdown_right = self.aspect_ratio_dropdown.x + self.aspect_ratio_dropdown.width
+        dropdown_right = self.transition_dropdown.x + self.transition_dropdown.width
         button_x = dropdown_right + SlideshowConstants.BUTTON_MARGIN.value
 
-        if self.is_button_clicked(x, y, button_x, row2_y):
+        if self.is_button_clicked(x, y, button_x, row1_y):
             self.image_loader.toggle_loop()
             return
 
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_small_button_clicked(x, y, button_x, row2_y):
+        if self.is_small_button_clicked(x, y, button_x, row1_y):
             self.adjust_fps(-1)
             return
 
         button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.FPS_BUTTON_MARGIN.value + SlideshowConstants.FPS_LABEL_WIDTH.value
-        if self.is_small_button_clicked(x, y, button_x, row2_y):
+        if self.is_small_button_clicked(x, y, button_x, row1_y):
             self.adjust_fps(1)
             return
 
