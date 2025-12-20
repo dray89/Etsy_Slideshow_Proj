@@ -78,7 +78,7 @@ class SlideshowView:
 
     def transition_dropdown(self):
         transition_options = ["Transition"] + [t.value for t in TransitionType]
-        panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+        panel_y = self.get_control_panel_y()
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
         dropdown_x = self.preview_x + 150 + SlideshowConstants.BUTTON_MARGIN.value
         dropdown_y = row1_y
@@ -86,7 +86,7 @@ class SlideshowView:
 
     def aspect_ratio_dropdown(self):
         aspect_ratio_options = [f.value for f in ExportFormat]
-        panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+        panel_y = self.get_control_panel_y()
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
         dropdown_x = self.preview_x
         dropdown_y = row1_y
@@ -112,6 +112,10 @@ class SlideshowView:
 
         self.preview_x = ViewConstants.CARD_X.value + (max_width - self.preview_width) // 2 + 20
         self.preview_y = ViewConstants.CARD_Y.value + (max_height - self.preview_height) // 2 + 50
+
+    def get_control_panel_y(self):
+        """Get fixed Y position for control panel."""
+        return ViewConstants.CARD_Y.value + ViewConstants.CARD_HEIGHT.value - SlideshowConstants.CONTROL_PANEL_HEIGHT.value
 
     def draw(self):
         """Draw the slideshow view."""
@@ -139,7 +143,7 @@ class SlideshowView:
 
     def draw_video_controls(self):
         """Draw video playback controls."""
-        panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+        panel_y = self.get_control_panel_y()
         x = self.preview_x
         y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
 
@@ -405,7 +409,7 @@ class SlideshowView:
 
     def draw_controls(self):
         """Draw control panel."""
-        panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+        panel_y = self.get_control_panel_y()
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
 
         button_x = self.preview_x
@@ -636,7 +640,7 @@ class SlideshowView:
     def handle_click(self, x: int, y: int):
         """Handle mouse click events."""
         if self.is_previewing:
-            panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+            panel_y = self.get_control_panel_y()
             button_x = self.preview_x
             button_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
 
@@ -694,7 +698,7 @@ class SlideshowView:
             self.image_loader.next_image()
             return
 
-        panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+        panel_y = self.get_control_panel_y()
         row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
 
         button_x = self.preview_x
