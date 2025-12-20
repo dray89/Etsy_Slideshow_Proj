@@ -86,6 +86,7 @@ class SlideshowView:
             self.save_progress_view.draw()
         elif self.is_previewing:
             self.draw_video_preview()
+            self.draw_video_controls()
         else:
             self.draw_current_image()
 
@@ -200,88 +201,89 @@ class SlideshowView:
         return draw_width, draw_height
 
 
+
+    def initialize_video_capture(self):
+        """Initialize video capture if needed."""
+        if self.video_capture is None and self.preview_video_path and self.preview_video_path.exists():
+            self.video_capture = cv2.VideoCapture(str(self.preview_video_path))
+            self.last_video_frame_time = time.time()
+
+    def should_read_next_frame(self):
+        """Check if enough time has passed to read next frame."""
+        if self.video_capture is None or not self.video_capture.isOpened():
+            return False
+
+        current_time = time.time()
+        video_fps = self.video_capture.get(cv2.CAP_PROP_FPS) or self.current_fps
+        time_per_frame = 1.0 / video_fps
+
+        return current_time - self.last_video_frame_time >= time_per_frame
+
+    def read_video_frame(self):
+        """Read next video frame with loop handling."""
+        ret, frame = self.video_capture.read()
+
+        if not ret:
+            if self.image_loader.loop_enabled:
+                self.video_capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                ret, frame = self.video_capture.read()
+            else:
+                self.is_previewing = False
+                if self.video_capture:
+                    self.video_capture.release()
+                    self.video_capture = None
+                return None
+
+        return frame if ret else None
+
+    def convert_frame_to_texture(self, frame):
+        """Convert video frame to OpenGL texture."""
+        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        frame_rgba = np.zeros((frame_rgb.shape[0], frame_rgb.shape[1], 4), dtype=np.uint8)
+        frame_rgba[:, :, :3] = frame_rgb
+        frame_rgba[:, :, 3] = 255
+
+        if self.video_frame_texture:
+            gl.delete_texture(self.video_frame_texture)
+
+        self.video_frame_texture = gl.load_texture_from_array(frame_rgba)
+        self.video_frame_width = frame_rgba.shape[1]
+        self.video_frame_height = frame_rgba.shape[0]
+
+    def draw_video_frame(self):
+        """Draw the current video frame texture."""
+        if not self.video_frame_texture:
+            return
+
+        img_width, img_height = self.video_frame_width, self.video_frame_height
+        padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
+        max_width = self.preview_width - (padding * 2)
+        max_height = self.preview_height - (padding * 2)
+
+        aspect_ratio = img_width / img_height
+        preview_ratio = max_width / max_height
+
+        self.draw_width, self.draw_height = self.dimensions(aspect_ratio, preview_ratio, max_width, max_height)
+
+        draw_texture(
+            self.video_frame_texture,
+            self.preview_x + self.x_offset,
+            self.preview_y + self.y_offset,
+            self.draw_width,
+            self.draw_height
+        )
+
     def draw_video_preview(self):
         """Draw video preview from temp file."""
-        try:
-            
+        self.initialize_video_capture()
 
-            if self.video_capture is None and self.preview_video_path and self.preview_video_path.exists():
-                self.video_capture = cv2.VideoCapture(str(self.preview_video_path))
+        if self.should_read_next_frame():
+            frame = self.read_video_frame()
+            if frame is not None:
+                self.convert_frame_to_texture(frame)
                 self.last_video_frame_time = time.time()
 
-            if self.video_capture is not None and self.video_capture.isOpened():
-                current_time = time.time()
-                video_fps = self.video_capture.get(cv2.CAP_PROP_FPS) or self.current_fps
-                time_per_frame = 1.0 / video_fps
-
-                if current_time - self.last_video_frame_time >= time_per_frame:
-                    ret, frame = self.video_capture.read()
-
-                    if not ret:
-                        if self.image_loader.loop_enabled:
-                            self.video_capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                            ret, frame = self.video_capture.read()
-                        else:
-                            self.is_previewing = False
-                            if self.video_capture:
-                                self.video_capture.release()
-                                self.video_capture = None
-                            return
-
-                    if ret:
-                        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-
-                        frame_rgba = np.zeros((frame_rgb.shape[0], frame_rgb.shape[1], 4), dtype=np.uint8)
-                        frame_rgba[:, :, :3] = frame_rgb
-                        frame_rgba[:, :, 3] = 255
-
-                        if self.video_frame_texture:
-                            gl.delete_texture(self.video_frame_texture)
-
-                        self.video_frame_texture = gl.load_texture_from_array(frame_rgba)
-                        self.video_frame_width = frame_rgba.shape[1]
-                        self.video_frame_height = frame_rgba.shape[0]
-
-                        self.last_video_frame_time = current_time
-
-                if self.video_frame_texture:
-                    img_width, img_height = self.video_frame_width, self.video_frame_height
-
-                    padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
-                    max_width = self.preview_width - (padding * 2)
-                    max_height = self.preview_height - (padding * 2)
-
-                    aspect_ratio = img_width / img_height
-                    preview_ratio = max_width / max_height
-
-                    self.draw_width, self.draw_height = self.dimensions(aspect_ratio, preview_ratio, max_width, max_height)
-
-                    x_offset = self.x_offset
-                    y_offset = self.y_offset
-
-                    draw_texture(
-                        self.video_frame_texture,
-                        self.preview_x + x_offset,
-                        self.preview_y + y_offset,
-                        self.draw_width,
-                        self.draw_height
-                    )
-
-        except ImportError:
-            text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
-            msg = "OpenCV (cv2) required for video preview"
-            msg_x = self.preview_x + self.preview_width // 2 - 150
-            msg_y = self.preview_y + self.preview_height // 2
-            self.text_renderer.draw_text_over_image(
-                text=msg,
-                x_px=msg_x,
-                y_px=msg_y,
-                screen_w=ViewConstants.WINDOW_WIDTH.value,
-                screen_h=ViewConstants.WINDOW_HEIGHT.value,
-                color=text_color_255
-            )
-        except Exception as e:
-            logger.error(f"Error playing video preview", exception=e)
+        self.draw_video_frame()
 
     def draw_no_image_message(self):
         """Draw message when no images are loaded."""
