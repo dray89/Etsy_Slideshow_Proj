@@ -67,6 +67,7 @@ class SlideshowView:
         self.draw_width = 0
         self.draw_height = 0
         self.counter_width = 0
+        self.text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
 
     def transition_dropdown(self):
         transition_options = ["Transition"] + [t.value for t in TransitionType]
