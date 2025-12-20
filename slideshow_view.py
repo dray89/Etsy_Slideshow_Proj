@@ -58,6 +58,7 @@ class SlideshowView:
 
         self.preview_video_path = None
         self.is_previewing = False
+        self.is_paused = False
         self.video_capture = None
         self.video_frame_texture = None
         self.video_frame_width = 0
@@ -210,6 +211,9 @@ class SlideshowView:
 
     def should_read_next_frame(self):
         """Check if enough time has passed to read next frame."""
+        if self.is_paused:
+            return False
+
         if self.video_capture is None or not self.video_capture.isOpened():
             return False
 
@@ -284,6 +288,28 @@ class SlideshowView:
                 self.last_video_frame_time = time.time()
 
         self.draw_video_frame()
+
+    def handle_play_click(self):
+        """Resume video playback."""
+        self.is_paused = False
+
+    def handle_pause_click(self):
+        """Pause video playback."""
+        self.is_paused = True
+
+    def handle_replay_click(self):
+        """Restart video from beginning."""
+        if self.video_capture and self.video_capture.isOpened():
+            self.video_capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            self.is_paused = False
+
+    def handle_return_click(self):
+        """Exit preview mode and return to regular view."""
+        self.is_previewing = False
+        self.is_paused = False
+        if self.video_capture:
+            self.video_capture.release()
+            self.video_capture = None
 
     def draw_no_image_message(self):
         """Draw message when no images are loaded."""
@@ -564,6 +590,31 @@ class SlideshowView:
 
     def handle_click(self, x: int, y: int):
         """Handle mouse click events."""
+        if self.is_previewing:
+            panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+            button_x = self.preview_x
+            button_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
+
+            if self.is_button_clicked(x, y, button_x, button_y):
+                self.handle_play_click()
+                return
+
+            button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+            if self.is_button_clicked(x, y, button_x, button_y):
+                self.handle_pause_click()
+                return
+
+            button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+            if self.is_button_clicked(x, y, button_x, button_y):
+                self.handle_replay_click()
+                return
+
+            button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+            if self.is_button_clicked(x, y, button_x, button_y):
+                self.handle_return_click()
+                return
+            return
+
         if self.transition_dropdown.handle_click(x, y):
             selected_value = self.transition_dropdown.get_selected_value()
             if selected_value == "Transition":
