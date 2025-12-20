@@ -90,6 +90,7 @@ class SlideshowView:
             # Only show image counter and filename when not previewing
             if not self.is_previewing:
                 self.draw_controls()
+                self.draw_transition_selector()
 
                 if self.image_loader.get_image_count() > 0:
                     self.draw_navigation_arrows()
@@ -99,7 +100,7 @@ class SlideshowView:
                 self.draw_filename(SlideshowConstants.SMALL_TEXT.value)
 
             
-            self.draw_transition_selector()
+            
             self.transition_dropdown.draw_list()
 
     def draw_preview_area(self):
@@ -446,8 +447,9 @@ class SlideshowView:
         info_y = ViewConstants.CARD_Y.value + ViewConstants.TITLE_Y_OFFSET.value
         text_size = SlideshowConstants.TEXT_SIZE.value
 
-        # Calculate and display video duration
-        total_seconds = self.image_loader.get_image_count() / self.current_fps
+        # Calculate and display video duration (matches video_exporter display_time calculation)
+        display_time = max(1.0, 1.0 / self.current_fps)
+        total_seconds = self.image_loader.get_image_count() * display_time
         hours = int(total_seconds // 3600)
         minutes = int((total_seconds % 3600) // 60)
         seconds = int(total_seconds % 60)
