@@ -118,6 +118,9 @@ class SlideshowView:
         x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_return_button(x, y)
+        x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_button("Export Video", x, y)
 
     def draw_preview_area(self):
         """Draw the preview area background."""
@@ -412,9 +415,7 @@ class SlideshowView:
         button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button("Preview", button_x, row2_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
-        self.draw_button("Export Video", button_x, row2_y)
         self.draw_transition_selector()
 
     def draw_button(self, label: str, x: int, y: int):
@@ -613,6 +614,11 @@ class SlideshowView:
             if self.is_button_clicked(x, y, button_x, button_y):
                 self.handle_return_click()
                 return
+
+            button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+            if self.is_button_clicked(x, y, button_x, button_y):
+                self.export_video()
+                return
             return
 
         if self.transition_dropdown.handle_click(x, y):
@@ -677,11 +683,6 @@ class SlideshowView:
         button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
         if self.is_button_clicked(x, y, button_x, row2_y):
             self.generate_preview()
-            return
-
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        if self.is_button_clicked(x, y, button_x, row2_y):
-            self.export_video()
             return
 
     def is_button_clicked(self, click_x: int, click_y: int, btn_x: int, btn_y: int) -> bool:
