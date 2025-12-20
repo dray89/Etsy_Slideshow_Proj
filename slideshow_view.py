@@ -80,28 +80,42 @@ class SlideshowView:
 
     def draw(self):
         """Draw the slideshow view."""
+        self.draw_preview_area()
 
         if self.show_progress:
             self.save_progress_view.draw()
+        elif self.is_previewing:
+            self.draw_video_preview()
         else:
-            self.draw_preview_area()
             self.draw_current_image()
 
-            # Only show image counter and filename when not previewing
-            if not self.is_previewing:
-                self.draw_controls()
-                self.draw_transition_selector()
+            self.draw_controls()
+                
+            if self.image_loader.get_image_count() > 0:
+                self.draw_navigation_arrows()
 
-                if self.image_loader.get_image_count() > 0:
-                    self.draw_navigation_arrows()
+            self.draw_info_text()
+            self.draw_image_counter(SlideshowConstants.SMALL_TEXT.value)
+            self.draw_filename(SlideshowConstants.SMALL_TEXT.value)
 
-                self.draw_info_text()
-                self.draw_image_counter(SlideshowConstants.SMALL_TEXT.value)
-                self.draw_filename(SlideshowConstants.SMALL_TEXT.value)
-
-            
-            
             self.transition_dropdown.draw_list()
+
+    def draw_video_controls(self):
+        """Draw video playback controls."""
+        panel_y = self.preview_y + self.preview_height + SlideshowConstants.CONTROL_PANEL_Y_OFFSET.value
+        x = self.preview_x
+        y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
+
+        self.draw_play_button(x, y)
+        x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_pause_button(x, y)
+        x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_replay_button(x, y)
+        x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
+        self.draw_return_button(x, y)
 
     def draw_preview_area(self):
         """Draw the preview area background."""
@@ -125,9 +139,6 @@ class SlideshowView:
 
     def draw_current_image(self):
         """Draw the current image in the preview area."""
-        if self.is_previewing:
-            self.draw_video_preview()
-            return
 
         texture_id = self.image_loader.get_texture_for_current_image()
         if not texture_id:
@@ -376,6 +387,7 @@ class SlideshowView:
         button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
 
         self.draw_button("Export Video", button_x, row2_y)
+        self.draw_transition_selector()
 
     def draw_button(self, label: str, x: int, y: int):
         """Draw a button."""
@@ -434,6 +446,22 @@ class SlideshowView:
             screen_h=ViewConstants.WINDOW_HEIGHT.value,
             color=button_text_color_255
         )
+
+    def draw_return_button(self, x: int, y: int):
+        """Draw return button."""
+        self.draw_button("Return", x, y)
+
+    def draw_play_button(self, x: int, y: int):
+        """Draw play button."""
+        self.draw_button("Play", x, y)
+
+    def draw_pause_button(self, x: int, y: int):
+        """Draw pause button."""
+        self.draw_button("Pause", x, y)
+
+    def draw_replay_button(self, x: int, y: int):
+        """Draw replay button."""
+        self.draw_button("Replay", x, y)
 
     def draw_info_text(self):
         """Draw information text."""
