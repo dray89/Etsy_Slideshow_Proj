@@ -7,8 +7,8 @@ class ViewConstants(Enum):
     APP_NAME = "Art Slideshow Studio"
 
     # Window dimensions (source of truth)
-    WINDOW_WIDTH = 1200
-    WINDOW_HEIGHT = 900
+    WINDOW_WIDTH = 1250
+    WINDOW_HEIGHT = 950
     SIDEBAR_WIDTH = 0
 
     # Layout calculations
