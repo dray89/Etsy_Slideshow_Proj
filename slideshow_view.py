@@ -550,8 +550,34 @@ class SlideshowView:
     def default_y(self):
         return self.get_control_panel_y() + SlideshowConstants.BUTTON_Y_OFFSET.value
 
+    @property
+    def total_controls_width(self):
+        """Calculate total width of all controls."""
+        total = 0
+        scale = SlideshowConstants.FPS_ICON_SCALE.value
+        margin = SlideshowConstants.BUTTON_MARGIN.value
+
+        for value in self.selection_textures.values():
+            total += int(value['image'].width * scale) + margin
+
+        total += 150 + margin
+        total += 150 + margin
+
+        for value in self.options_textures.values():
+            total += int(value['image'].width * scale) + margin
+
+        return total - margin
+
+    @property
+    def centered_start_x(self):
+        """Calculate centered starting x position for controls."""
+        px, py = self.preview_coordinates
+        w, h = self.preview_dimensions
+        total_width = self.total_controls_width
+        return px + (w - total_width) // 2
+
     def draw_selection_buttons(self):
-        x = SlideshowConstants.TITLE_X.value
+        x = self.centered_start_x
         y = self.default_y
 
         for key, value in self.selection_textures.items():
