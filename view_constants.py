@@ -8,8 +8,8 @@ class ViewConstants(Enum):
     BACKGROUND_PATH = "assets/background.png"
 
     # Window dimensions (source of truth)
-    WINDOW_WIDTH = 1500
-    WINDOW_HEIGHT = 950
+    WINDOW_WIDTH = 1300
+    WINDOW_HEIGHT = 700
     SIDEBAR_WIDTH = 0
 
     # Layout calculations

@@ -67,7 +67,7 @@ class SlideshowConstants(Enum):
     # FPS button icons
     FPS_SCALE = 0.2
     GENERAL_SCALE = .5
-
+    
     BUTTON_COLOR = (0.95, 0.95, 0.95, 1)
     BUTTON_HOVER_COLOR = (0.85, 0.85, 0.85, 1)
     BUTTON_TEXT_COLOR = (0.2, 0.2, 0.2, 1)
