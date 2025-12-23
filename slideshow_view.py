@@ -390,16 +390,18 @@ class SlideshowView:
         if not self.video_frame_texture:
             return
 
-        max_width = self.max_image_width
-        max_height = self.max_image_height
+        draw_width = self.video_frame_width
+        draw_height = self.video_frame_height
 
-        draw_width, draw_height = self.draw_dimensions
+        w, h = self.preview_dimensions
+        x_offset = (w - draw_width) // 2
+        y_offset = (h - draw_height) // 2
 
         x, y = self.preview_coordinates
         draw_texture(
             self.video_frame_texture,
-            x + self.x_offset,
-            y + self.y_offset,
+            x + x_offset,
+            y + y_offset,
             draw_width,
             draw_height
         )
