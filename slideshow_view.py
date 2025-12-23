@@ -616,6 +616,7 @@ class SlideshowView:
             width = int(image.width * scale)
             height = int(image.height * scale)
             draw_texture(texture, x, y, width, height)
+            self.set_button_coordinates(key, x, y, width, height) 
             x += width + arrow_image_x_offset
 
         self.current_x = x
@@ -852,25 +853,18 @@ class SlideshowView:
         if self.image_loader.get_image_count() == 0 or self.is_previewing:
             return None
 
-        arrow_width = self.arrow_textures[ArrowTextures.LEFT_ARROW.name]['image'].width
-        px, py = self.preview_coordinates
-        w, h = self.preview_dimensions
-        left_x = px
-        right_x = px + w - arrow_width
+        coords = self.button_coordinates.get(ArrowTextures.LEFT_ARROW.name)
+        if self.check_coords(coords, x, y):
+            return "left"
 
-        # Check if click is within preview area vertically
-        if not (py <= y <= py + h):
-            return None
-
-        # Check left arrow
-        if left_x <= x <= left_x + arrow_width:
-            return 'left'
-
-        # Check right arrow
-        if right_x <= x <= right_x + arrow_width:
-            return 'right'
-
+        coords = self.button_coordinates.get(ArrowTextures.RIGHT_ARROW.name)
+        if self.check_coords(coords, x, y):
+            return "right"
         return None
+
+    def check_coords(self, coords, x, y):
+        if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and coords['y'] <= y <= coords['y'] + coords['h']):
+            return True 
 
     def generate_preview(self):
         """Generate preview video."""
