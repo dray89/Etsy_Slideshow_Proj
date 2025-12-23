@@ -97,8 +97,8 @@ class SlideshowView:
         self.preview_textures = self.load_textures(PreviewTextures)
         self.button_coordinates = {}
 
-    def set_button_coordinates(self, key, x, y):
-        self.button_coordinates[key] = {"x": x, "y":y}
+    def set_button_coordinates(self, key, x, y, w, h):
+        self.button_coordinates[key] = {"x": x, "y":y, "w": w, "h": h}
         
     def load_textures(self, enum_class):
         textures = {}
@@ -507,7 +507,7 @@ class SlideshowView:
             width = int(image.width * scale)
             height = int(image.height * scale)
             draw_texture(texture, x, y, width, height)
-            self.set_button_coordinates(key, x, y)
+            self.set_button_coordinates(key, x, y, width, height)
 
             if key == 'FPS':
                 text = f"FPS: {self.current_fps}"
@@ -540,7 +540,7 @@ class SlideshowView:
             width = int(image.width * scale)
             height = int(image.height * scale)
             draw_texture(texture, x, y, width, height)
-            self.set_button_coordinates(key, x, y)
+            self.set_button_coordinates(key, x, y, width, height)
             x += width + SlideshowConstants.BUTTON_MARGIN.value
 
         self.current_x = x
@@ -587,7 +587,7 @@ class SlideshowView:
             width = int(image.width * scale)
             height = int(image.height * scale)
             draw_texture(texture, x, y, width, height)
-            self.set_button_coordinates(key, x, y)
+            self.set_button_coordinates(key, x, y, width, height)
             x += width + SlideshowConstants.BUTTON_MARGIN.value
 
         self.current_x = x
@@ -768,7 +768,7 @@ class SlideshowView:
                         break
             return
 
-
+        arrow_click = self.check_arrow_click(x, y)
         if arrow_click == 'left':
             self.image_loader.previous_image()
             return
