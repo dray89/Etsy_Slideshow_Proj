@@ -896,6 +896,7 @@ class SlideshowView:
         self.save_progress_view.save_progress = 0
         self.save_progress_view.save_message = "Generating preview..."
 
+        self.video_exporter.set_export_format(self.export_format)
         self.video_exporter.set_fps(self.current_fps)
         self.video_exporter.set_transition(self.transition_type, self.transition_duration)
         self.video_exporter.progress_callback = self.update_export_progress
@@ -989,6 +990,7 @@ class SlideshowView:
             self.save_progress_view.save_progress = 0
             self.save_progress_view.save_message = "Starting export..."
 
+            self.video_exporter.set_export_format(self.export_format)
             self.video_exporter.set_fps(self.current_fps)
             self.video_exporter.set_transition(self.transition_type, self.transition_duration)
             self.video_exporter.progress_callback = self.update_export_progress
