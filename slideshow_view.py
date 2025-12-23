@@ -19,6 +19,8 @@ import cv2
 import tempfile
 import threading
 from enum import Enum
+import webbrowser
+import urllib.parse
 
 
 class SelectionButtons(Enum):
@@ -59,6 +61,9 @@ class OptionsTextures(Enum):
     PLUS = 'assets/plus_sign.png'
     PREVIEW = 'assets/preview.png'
 
+class SupportTextures(Enum):
+    CONTACT_SUPPORT = 'assets/contact_support.png'
+
 
 class SlideshowView:
     """Main slideshow view with preview and controls."""
@@ -98,6 +103,7 @@ class SlideshowView:
         self.arrow_textures = self.load_textures(ArrowTextures)
         self.options_textures = self.load_textures(OptionsTextures)
         self.preview_textures = self.load_textures(PreviewTextures)
+        self.support_textures = self.load_textures(SupportTextures)
         self.button_coordinates = {}
 
     def set_button_coordinates(self, key, x, y, w, h):
@@ -189,11 +195,12 @@ class SlideshowView:
         elif self.is_previewing:
             self.draw_video_preview()
             self.draw_video_controls()
+            self.draw_contact_support()
         else:
             self.draw_current_image()
 
             self.draw_controls()
-                
+
             if self.image_loader.get_image_count() > 0:
                 self.draw_arrow_buttons()
 
@@ -203,6 +210,7 @@ class SlideshowView:
 
             self.aspect_ratio_dropdown.draw_list()
             self.transition_dropdown.draw_list()
+            self.draw_contact_support()
 
     def draw_video_controls(self):
         """Draw video playback controls."""
@@ -646,6 +654,20 @@ class SlideshowView:
 
         self.current_x = x
 
+    def draw_contact_support(self):
+        """Draw contact support button in lower left."""
+        texture = self.support_textures[SupportTextures.CONTACT_SUPPORT.name]['texture']
+        image = self.support_textures[SupportTextures.CONTACT_SUPPORT.name]['image']
+        scale = SlideshowConstants.GENERAL_SCALE.value
+        width = int(image.width * scale)
+        height = int(image.height * scale)
+
+        x = ViewConstants.CARD_X.value + 20
+        y = ViewConstants.CARD_Y.value + ViewConstants.CARD_HEIGHT.value - height - 20
+
+        draw_texture(texture, x, y, width, height)
+        self.set_button_coordinates(SupportTextures.CONTACT_SUPPORT.name, x, y, width, height)
+
     def draw_info_text(self):
         """Draw information text."""
         if self.image_loader.get_image_count() == 0:
@@ -763,6 +785,12 @@ class SlideshowView:
 
     def handle_click(self, x: int, y: int):
         """Handle mouse click events."""
+        coords = self.button_coordinates.get(SupportTextures.CONTACT_SUPPORT.name)
+        if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                      coords['y'] <= y <= coords['y'] + coords['h']):
+            self.open_support_email()
+            return
+
         if self.is_previewing:
             coords = self.button_coordinates.get(PreviewTextures.PLAY.name)
             if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
@@ -1024,4 +1052,17 @@ class SlideshowView:
 
     def clear_all_images(self):#good
         """Clear all loaded images."""
-        self.image_loader.clear_images() 
+        self.image_loader.clear_images()
+
+    def open_support_email(self):
+        """Open user's default email client with support email pre-filled."""
+        subject = f"{ViewConstants.APP_NAME.value} - Support Request"
+        body = f"""Hi,
+
+I need help with {ViewConstants.APP_NAME.value}.
+
+[Please describe your issue here]
+
+Thank you!"""
+        mailto_url = f"mailto:raydebra89@gmail.com?subject={urllib.parse.quote(subject)}&body={urllib.parse.quote(body)}"
+        webbrowser.open(mailto_url) 
