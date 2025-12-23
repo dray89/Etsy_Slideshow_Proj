@@ -65,7 +65,8 @@ class SlideshowConstants(Enum):
     ARROW_IMAGE_SCALE = .5
 
     # FPS button icons
-    FPS_ICON_SCALE = 0.5
+    FPS_SCALE = 0.2
+    GENERAL_SCALE = .5
 
     BUTTON_COLOR = (0.95, 0.95, 0.95, 1)
     BUTTON_HOVER_COLOR = (0.85, 0.85, 0.85, 1)

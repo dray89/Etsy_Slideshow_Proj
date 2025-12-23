@@ -189,6 +189,7 @@ class SlideshowView:
 
         elif self.is_previewing:
             self.draw_video_preview()
+            self.draw_controls()
             self.draw_video_controls()
         else:
             self.draw_current_image()
@@ -513,9 +514,20 @@ class SlideshowView:
         for key, value in self.options_textures.items():
             texture = value['texture']
             image = value['image']
-            scale = SlideshowConstants.FPS_ICON_SCALE.value
-            width = int(image.width * scale)
-            height = int(image.height * scale)
+            k, v = next(iter(self.button_coordinates.items()))
+            if key == "PREVIEW":
+                scale = SlideshowConstants.GENERAL_SCALE.value
+                width = int(image.width * scale)
+                height = int(image.height * scale)
+            elif key == "FPS":
+                width = v.get("h") + 15
+                height = v.get("h")
+            else:
+                scale = SlideshowConstants.FPS_SCALE.value
+                width = int(image.width * scale)
+                height = int(image.height * scale)
+                y = y + (v.get("h") - height) // 2
+     
             draw_texture(texture, x, y, width, height)
             self.set_button_coordinates(key, x, y, width, height)
 
@@ -536,6 +548,7 @@ class SlideshowView:
                 )
 
             x += width + SlideshowConstants.BUTTON_MARGIN.value
+            y = self.default_y
 
         self.current_x = x
 
@@ -546,7 +559,7 @@ class SlideshowView:
         for key, value in self.preview_textures.items():
             texture = value['texture']
             image = value['image']
-            scale = SlideshowConstants.FPS_ICON_SCALE.value
+            scale = SlideshowConstants.GENERAL_SCALE.value
             width = int(image.width * scale)
             height = int(image.height * scale)
             draw_texture(texture, x, y, width, height)
@@ -564,7 +577,7 @@ class SlideshowView:
     def total_controls_width(self):
         """Calculate total width of all controls."""
         total = 0
-        scale = SlideshowConstants.FPS_ICON_SCALE.value
+        scale = SlideshowConstants.GENERAL_SCALE.value
         margin = SlideshowConstants.BUTTON_MARGIN.value
 
         for value in self.selection_textures.values():
@@ -593,7 +606,7 @@ class SlideshowView:
         for key, value in self.selection_textures.items():
             texture = value['texture']
             image = value['image']
-            scale = SlideshowConstants.FPS_ICON_SCALE.value
+            scale = SlideshowConstants.GENERAL_SCALE.value
             width = int(image.width * scale)
             height = int(image.height * scale)
             draw_texture(texture, x, y, width, height)
@@ -612,7 +625,6 @@ class SlideshowView:
         for key, value in self.arrow_textures.items():
             texture = value['texture']
             image = value['image']
-            scale = SlideshowConstants.FPS_ICON_SCALE.value
             width = int(image.width * scale)
             height = int(image.height * scale)
             draw_texture(texture, x, y, width, height)
