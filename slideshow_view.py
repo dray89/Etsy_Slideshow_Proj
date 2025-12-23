@@ -726,25 +726,33 @@ class SlideshowView:
     def handle_click(self, x: int, y: int):
         """Handle mouse click events."""
         if self.is_previewing:
-
-            if self.is_button_clicked(x, y, button_x, button_y):
+            coords = self.button_coordinates.get(PreviewTextures.PLAY.name)
+            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                          coords['y'] <= y <= coords['y'] + coords['h']):
                 self.handle_play_click()
                 return
 
-            if self.is_button_clicked(x, y, button_x, button_y):
+            coords = self.button_coordinates.get(PreviewTextures.PAUSE.name)
+            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                          coords['y'] <= y <= coords['y'] + coords['h']):
                 self.handle_pause_click()
                 return
 
-            if self.is_button_clicked(x, y, button_x, button_y):
+            coords = self.button_coordinates.get(PreviewTextures.REPLAY.name)
+            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                          coords['y'] <= y <= coords['y'] + coords['h']):
                 self.handle_replay_click()
                 return
-            
-            if self.is_button_clicked(x, y, button_x, button_y):
+
+            coords = self.button_coordinates.get(PreviewTextures.RETURN.name)
+            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                          coords['y'] <= y <= coords['y'] + coords['h']):
                 self.handle_return_click()
                 return
 
-
-            if self.is_button_clicked(x, y, button_x, button_y):
+            coords = self.button_coordinates.get(PreviewTextures.EXPORT.name)
+            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                          coords['y'] <= y <= coords['y'] + coords['h']):
                 self.export_video()
                 return
             return
@@ -776,33 +784,39 @@ class SlideshowView:
             self.image_loader.next_image()
             return
 
-        if self.is_button_clicked(x, y, button_x, row1_y):
+        coords = self.button_coordinates.get(SelectionTextures.ALL_FROM_FOLDER.name)
+        if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                      coords['y'] <= y <= coords['y'] + coords['h']):
             self.load_folder()
             return
 
-        if self.is_button_clicked(x, y, button_x, row1_y):
+        coords = self.button_coordinates.get(SelectionTextures.PICK_FILES.name)
+        if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                      coords['y'] <= y <= coords['y'] + coords['h']):
             self.load_files()
             return
 
-
-        if self.is_button_clicked(x, y, button_x, row1_y):
+        coords = self.button_coordinates.get(SelectionTextures.CLEAR_ALL.name)
+        if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                      coords['y'] <= y <= coords['y'] + coords['h']):
             self.clear_all_images()
             return
 
-        if self.is_button_clicked(x, y, button_x, row1_y):
-            self.image_loader.toggle_loop()
-            return
-
-
-        if self.is_small_button_clicked(x, y, button_x, row1_y):
+        coords = self.button_coordinates.get(OptionsTextures.MINUS.name)
+        if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                      coords['y'] <= y <= coords['y'] + coords['h']):
             self.adjust_fps(-1)
             return
 
-        if self.is_small_button_clicked(x, y, button_x, row1_y):
+        coords = self.button_coordinates.get(OptionsTextures.PLUS.name)
+        if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                      coords['y'] <= y <= coords['y'] + coords['h']):
             self.adjust_fps(1)
             return
 
-        if self.is_button_clicked(x, y, button_x, row1_y):
+        coords = self.button_coordinates.get(OptionsTextures.PREVIEW.name)
+        if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                      coords['y'] <= y <= coords['y'] + coords['h']):
             self.generate_preview()
             return
 
