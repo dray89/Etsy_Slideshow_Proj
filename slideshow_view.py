@@ -112,7 +112,7 @@ class SlideshowView:
 
     def transition_dropdown(self):
         transition_options = ["Transition"] + [t.value for t in TransitionType]
-        panel_y = self.get_control_panel_y()
+
         row1_y = self.row1_y
         x, y = self.preview_coordinates
         dropdown_x = x + 150 + SlideshowConstants.BUTTON_MARGIN.value
@@ -121,7 +121,6 @@ class SlideshowView:
 
     def aspect_ratio_dropdown(self):
         aspect_ratio_options = [f.value for f in ExportFormat]
-        panel_y = self.get_control_panel_y()
         row1_y = self.row1_y
         x, y = self.preview_coordinates
         dropdown_x = x
@@ -189,7 +188,6 @@ class SlideshowView:
 
         elif self.is_previewing:
             self.draw_video_preview()
-            self.draw_controls()
             self.draw_video_controls()
         else:
             self.draw_current_image()
@@ -208,10 +206,6 @@ class SlideshowView:
 
     def draw_video_controls(self):
         """Draw video playback controls."""
-        panel_y = self.get_control_panel_y()
-        x = SlideshowConstants.TITLE_X.value
-        y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
-
         self.draw_preview_buttons()
 
     def draw_preview_area(self):
@@ -481,17 +475,6 @@ class SlideshowView:
             buttons[key] = {'x': x + padding, 'y': row1_y, 'w': width, 'h': height}
             padding = width + SlideshowConstants.BUTTON_MARGIN.value
         return buttons
-
-    def define_button_positions(self):
-        """Define large button positions."""
-        row1_y = self.row1_y
-        x = SlideshowConstants.TITLE_X.value
-        padding = SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        
-        for key, value in self.button_bounds.items():
-            self.button_bounds[key] = {'x': x, 'y': row1_y, 'w': SlideshowConstants.BUTTON_WIDTH.value, 'h': SlideshowConstants.BUTTON_HEIGHT.value}
-            x += self.textures[key]['image'].width // 2
-        return  self.button_bounds
    
     @property
     def row1_y(self):
@@ -553,9 +536,9 @@ class SlideshowView:
         self.current_x = x
 
     def draw_preview_buttons(self):
-        x = self.current_x
+        x = self.centered_video_controls_x
         y = self.default_y
-
+        
         for key, value in self.preview_textures.items():
             texture = value['texture']
             image = value['image']
@@ -597,6 +580,26 @@ class SlideshowView:
         px, py = self.preview_coordinates
         w, h = self.preview_dimensions
         total_width = self.total_controls_width
+        return px + (w - total_width) // 2
+
+    @property
+    def total_video_controls_width(self):
+        """Calculate total width of video controls."""
+        total = 0
+        scale = SlideshowConstants.GENERAL_SCALE.value
+        margin = SlideshowConstants.BUTTON_MARGIN.value
+
+        for value in self.preview_textures.values():
+            total += int(value['image'].width * scale) + margin
+
+        return total - margin
+
+    @property
+    def centered_video_controls_x(self):
+        """Calculate centered starting x position for video controls."""
+        px, py = self.preview_coordinates
+        w, h = self.preview_dimensions
+        total_width = self.total_video_controls_width
         return px + (w - total_width) // 2
 
     def draw_selection_buttons(self):
