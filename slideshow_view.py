@@ -273,7 +273,7 @@ class SlideshowView:
  
             aspect_ratio = img_width / img_height
 
-            draw_width, draw_height = self.draw_dimensions()
+            draw_width, draw_height = self.draw_dimensions
 
             # Center the image in the preview area
             x_offset = self.x_offset
@@ -300,7 +300,8 @@ class SlideshowView:
     @property
     def y_offset(self):
         w, h = self.preview_dimensions
-        return (h - self.draw_height) // 2
+        dw, dh = self.draw_dimensions
+        return (h - dh) // 2
 
     @property
     def draw_dimensions(self):
