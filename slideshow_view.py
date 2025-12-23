@@ -9,8 +9,7 @@ from slideshow_constants import SlideshowConstants, ExportFormat, BackgroundMode
 from image_loader import ImageLoader
 from video_exporter import VideoExporter
 from view_constants import ViewConstants
-from async_logger import AsyncLogger
-from helpers import draw_rect, draw_texture, draw_rect_outline, resource_path, calculate_text_width
+from helpers import draw_rect, draw_texture, draw_rect_outline, resource_path, calculate_text_width, draw_button_cutout
 from dropdown import Dropdown
 import numpy as np
 from PIL import Image as PILImage
@@ -19,8 +18,43 @@ from PIL import Image
 import cv2
 import tempfile
 import threading
+from enum import Enum
 
-logger = AsyncLogger(app_name="Art Slideshow Studio")
+
+class SelectionButtons(Enum):
+    ALL_FROM_FOLDER = 'all_from_folder'
+    PICK_FILES = 'pick_files'
+    CLEAR_ALL = 'clear_all'
+    LOOP = 'loop'
+    FPS_MINUS = 'fps_minus'
+    FPS_PLUS = 'fps_plus'
+    PREVIEW = 'preview'
+
+class PreviewTextures(Enum):
+    PLAY = 'assets/play.png'
+    PAUSE = 'assets/pause.png'
+    REPLAY = 'assets/replay.png'
+    RETURN = 'assets/return.png'
+    EXPORT = 'assets/export.png'
+
+
+class PlaceholderTextures(Enum):
+    PLACEHOLDER_TEXT = 'assets/no_images_loaded.png'
+
+class ArrowTextures(Enum):
+    LEFT_ARROW = 'assets/left_arrow.png'
+    RIGHT_ARROW = 'assets/right_arrow.png'
+
+class SelectionTextures(Enum):
+    ALL_FROM_FOLDER = 'assets/folder.png'
+    PICK_FILES = 'assets/files.png'
+    CLEAR_ALL = 'assets/clear.png'
+
+class OptionsTextures(Enum):
+    MINUS = 'assets/minus_sign.png'
+    FPS = 'assets/fps.png'
+    PLUS = 'assets/plus_sign.png'
+    PREVIEW = 'assets/preview.png'
 
 
 class SlideshowView:
@@ -38,12 +72,6 @@ class SlideshowView:
 
         self.last_frame_time = time.time()
 
-        self.preview_x = 0
-        self.preview_y = 0
-        self.preview_width = 0
-        self.preview_height = 0
-        self.update_preview_dimensions()
-
         self.transition_type = TransitionType.NONE
         self.transition_duration = TransitionConstants.DEFAULT_DURATION.value
 
@@ -53,65 +81,96 @@ class SlideshowView:
         self.save_progress_view = SaveProgressView()
         self.show_progress = False
 
-        # Load no images loaded message image
-        self.no_images_texture, no_images_img = gl.load_texture(resource_path('assets/no_images_loaded.png'), transpose=False)
-        self.no_images_width = int(no_images_img.width * SlideshowConstants.NO_IMAGES_WIDTH_MULTIPLE.value)
-        self.no_images_height = int(no_images_img.height * SlideshowConstants.NO_IMAGES_HEIGHT_MULTIPLE.value)
-
-        # Load navigation arrow images
-        self.left_arrow_texture, _ = gl.load_texture(resource_path('assets/left_arrow.png'), transpose=False)
-        self.right_arrow_texture, _ = gl.load_texture(resource_path('assets/right_arrow.png'), transpose=False)
-
         self.preview_video_path = None
         self.is_previewing = False
         self.is_paused = False
         self.video_capture = None
         self.video_frame_texture = None
-        self.video_frame_width = 0
-        self.video_frame_height = 0
+
         self.last_video_frame_time = time.time()
 
-        self.draw_width = 0
-        self.draw_height = 0
-        self.counter_width = 0
         self.text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
+        self.selection_textures = self.load_textures(SelectionTextures)
+        self.placeholder_textures = self.load_textures(PlaceholderTextures)
+        self.arrow_textures = self.load_textures(ArrowTextures)
+        self.options_textures = self.load_textures(OptionsTextures)
+        self.preview_textures = self.load_textures(PreviewTextures)
+        self.button_coordinates = {}
+
+    def set_button_coordinates(self, key, x, y):
+        self.button_coordinates[key] = {"x": x, "y":y}
+        
+    def load_textures(self, enum_class):
+        textures = {}
+        for path in enum_class:
+            texture, image = gl.load_texture(resource_path(path.value), transpose=False)
+            textures[path.name] = {"texture":texture, "image": image}
+        return textures
 
     def transition_dropdown(self):
         transition_options = ["Transition"] + [t.value for t in TransitionType]
         panel_y = self.get_control_panel_y()
-        row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
-        dropdown_x = self.preview_x + 150 + SlideshowConstants.BUTTON_MARGIN.value
+        row1_y = self.row1_y
+        x, y = self.preview_coordinates
+        dropdown_x = x + 150 + SlideshowConstants.BUTTON_MARGIN.value
         dropdown_y = row1_y
         return Dropdown(dropdown_x, dropdown_y, 150, transition_options, 0)
 
     def aspect_ratio_dropdown(self):
         aspect_ratio_options = [f.value for f in ExportFormat]
         panel_y = self.get_control_panel_y()
-        row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
-        dropdown_x = self.preview_x
+        row1_y = self.row1_y
+        x, y = self.preview_coordinates
+        dropdown_x = x
         dropdown_y = row1_y
         return Dropdown(dropdown_x, dropdown_y, 150, aspect_ratio_options, 0)
 
-    def update_preview_dimensions(self):
-        """Update preview area dimensions based on selected aspect ratio."""
-        max_width = ViewConstants.CARD_WIDTH.value - 40
-        max_height = ViewConstants.CARD_HEIGHT.value - SlideshowConstants.CONTROL_PANEL_HEIGHT.value - 70
+    @property
+    def aspect_ratios(self):
+        return {
+            ExportFormat.SQUARE_1_1: 1.0,
+            ExportFormat.WIDESCREEN_16_9: 16 / 9,
+            ExportFormat.STANDARD_4_3: 4 / 3,
+            ExportFormat.PORTRAIT_4_5: 4 / 5,
+            ExportFormat.VERTICAL_2_3: 2 / 3,
+            ExportFormat.VERTICAL_9_16: 9 / 16,
+        }
 
-        if self.export_format == ExportFormat.SQUARE_1_1:
-            size = min(max_width, max_height)
-            self.preview_width = size
-            self.preview_height = size
-        elif self.export_format == ExportFormat.VERTICAL_9_16:
-            aspect_ratio = 9 / 16
-            if max_width * (1 / aspect_ratio) <= max_height:
-                self.preview_width = max_width
-                self.preview_height = int(max_width * (1 / aspect_ratio))
-            else:
-                self.preview_height = max_height
-                self.preview_width = int(max_height * aspect_ratio)
+    @property
+    def max_width(self):
+        return ViewConstants.CARD_WIDTH.value - 40
 
-        self.preview_x = ViewConstants.CARD_X.value + (max_width - self.preview_width) // 2 + 20
-        self.preview_y = ViewConstants.CARD_Y.value + (max_height - self.preview_height) // 2 + 50
+    @property
+    def max_height(self):
+        return ViewConstants.CARD_HEIGHT.value - SlideshowConstants.CONTROL_PANEL_HEIGHT.value - 70
+
+    @property
+    def preview_dimensions(self):
+        aspect_ratios = self.aspect_ratios
+        aspect_ratio = aspect_ratios[self.export_format]
+        max_width = self.max_width 
+        max_height = self.max_height 
+
+        if max_width / aspect_ratio <= max_height:
+            w = max_width
+            h = int(w / aspect_ratio)
+        else:
+            h = max_height
+            w = int(h * aspect_ratio)
+
+        return (w, h)
+
+    @property
+    def preview_coordinates(self):
+        """Preview Coordinates."""
+        max_width = self.max_width
+        max_height = self.max_height
+
+        w, h = self.preview_dimensions
+
+        preview_x = ViewConstants.CARD_X.value + (max_width - w) // 2 + 20
+        preview_y = ViewConstants.CARD_Y.value + (max_height - h) // 2 + 50
+        return (preview_x, preview_y)
 
     def get_control_panel_y(self):
         """Get fixed Y position for control panel."""
@@ -123,6 +182,7 @@ class SlideshowView:
 
         if self.show_progress:
             self.save_progress_view.draw()
+
         elif self.is_previewing:
             self.draw_video_preview()
             self.draw_video_controls()
@@ -132,7 +192,7 @@ class SlideshowView:
             self.draw_controls()
                 
             if self.image_loader.get_image_count() > 0:
-                self.draw_navigation_arrows()
+                self.draw_arrow_buttons()
 
             self.draw_info_text()
             self.draw_image_counter(SlideshowConstants.SMALL_TEXT.value)
@@ -144,42 +204,54 @@ class SlideshowView:
     def draw_video_controls(self):
         """Draw video playback controls."""
         panel_y = self.get_control_panel_y()
-        x = self.preview_x
+        x = SlideshowConstants.TITLE_X.value
         y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
 
-        self.draw_play_button(x, y)
-        x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_pause_button(x, y)
-        x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_replay_button(x, y)
-        x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_return_button(x, y)
-        x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button("Export Video", x, y)
+        draw_preview_buttons()
 
     def draw_preview_area(self):
         """Draw the preview area background."""
+        w, h = self.preview_dimensions
+        x, y = self.preview_coordinates
+
         draw_rect(
-            self.preview_x,
-            self.preview_y,
-            self.preview_width,
-            self.preview_height,
+            x,
+            y,
+            w,
+            h,
             SlideshowConstants.DEFAULT_BG_COLOR.value
         )
 
         border_color = (0.8, 0.8, 0.8, 1)
         draw_rect_outline(
-            self.preview_x,
-            self.preview_y,
-            self.preview_width,
-            self.preview_height,
+            x,
+            y,
+            w,
+            h,
             2,
             border_color
         )
+
+
+    @property
+    def preview_ratio(self):
+        w, h = self.preview_dimensions
+        max_width = self.max_image_width
+        max_height = self.max_image_height
+        preview_ratio = max_width / max_height
+        return preview_ratio 
+
+    @property 
+    def max_image_width(self):
+        w, h = self.preview_dimensions
+        padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
+        return w - (padding * 2)
+
+    @property
+    def max_image_height(self):
+        w, h = self.preview_dimensions
+        padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
+        return h - (padding * 2)
 
     def draw_current_image(self):
         """Draw the current image in the preview area."""
@@ -193,45 +265,51 @@ class SlideshowView:
         if not current_path:
             return
 
-        
         try:
             img = Image.open(current_path)
             img_width, img_height = img.size
 
             # Add padding to ensure image doesn't touch edges
-            padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
-            max_width = self.preview_width - (padding * 2)
-            max_height = self.preview_height - (padding * 2)
-
+ 
             aspect_ratio = img_width / img_height
-            preview_ratio = max_width / max_height
 
-            self.draw_width, self.draw_height = self.dimensions(aspect_ratio, preview_ratio, max_width, max_height)
+            draw_width, draw_height = self.draw_dimensions()
 
             # Center the image in the preview area
             x_offset = self.x_offset
             y_offset = self.y_offset
+            x, y = self.preview_coordinates
 
             draw_texture(
                 texture_id,
-                self.preview_x + x_offset,
-                self.preview_y + y_offset,
-                self.draw_width,
-                self.draw_height
+                x + x_offset,
+                y + y_offset,
+                draw_width,
+                draw_height
             )
 
         except Exception as e:
-            logger.error(f"Error drawing image", exception=e)
+            pass
 
     @property
     def x_offset(self):
-        return (self.preview_width - self.draw_width) // 2
+        dw, dh = self.draw_dimensions
+        w, h = self.preview_dimensions
+        return (w - dw) // 2
 
     @property
     def y_offset(self):
-        return (self.preview_height - self.draw_height) // 2
+        w, h = self.preview_dimensions
+        return (h - self.draw_height) // 2
 
-    def dimensions(self, aspect_ratio, preview_ratio, max_width, max_height):
+    @property
+    def draw_dimensions(self):
+        max_width = self.max_width 
+        max_height = self.max_height 
+        aspect_ratio = self.aspect_ratios[self.export_format]
+        w, h = self.preview_dimensions
+        preview_ratio = w/h 
+
         if aspect_ratio > preview_ratio:
             # Image is wider - fit to width
             draw_width = max_width
@@ -241,7 +319,7 @@ class SlideshowView:
             draw_height = max_height
             draw_width = int(max_height * aspect_ratio)
 
-        return draw_width, draw_height
+        return (draw_width, draw_height)
 
 
 
@@ -303,20 +381,22 @@ class SlideshowView:
 
         img_width, img_height = self.video_frame_width, self.video_frame_height
         padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
-        max_width = self.preview_width - (padding * 2)
-        max_height = self.preview_height - (padding * 2)
+        w, h = self.preview_dimensions
+        max_width = w - (padding * 2)
+        max_height = h - (padding * 2)
 
         aspect_ratio = img_width / img_height
         preview_ratio = max_width / max_height
 
-        self.draw_width, self.draw_height = self.dimensions(aspect_ratio, preview_ratio, max_width, max_height)
+        draw_width, draw_height = self.draw_dimensions()
 
+        x, y = self.preview_coordinates
         draw_texture(
             self.video_frame_texture,
-            self.preview_x + self.x_offset,
-            self.preview_y + self.y_offset,
-            self.draw_width,
-            self.draw_height
+            x + self.x_offset,
+            y + self.y_offset,
+            draw_width,
+            draw_height
         )
 
     def draw_video_preview(self):
@@ -355,184 +435,154 @@ class SlideshowView:
 
     def draw_no_image_message(self):
         """Draw message when no images are loaded."""
-        # Center the image in the preview area
-        x = self.preview_x + (self.preview_width - self.no_images_width) // 2
-        y = self.preview_y + (self.preview_height - self.no_images_height) // 2
+        texture = self.placeholder_textures['PLACEHOLDER_TEXT']
+        img_width = texture['image'].width
+        img_height = texture['image'].height
 
-        draw_texture(
-            self.no_images_texture,
-            x,
-            y,
-            self.no_images_width,
-            self.no_images_height
-        )
+        img_ratio = img_width / img_height
 
-    def draw_navigation_arrows(self):
-        """Draw left and right navigation arrows on preview area."""
-        arrow_width = SlideshowConstants.ARROW_WIDTH.value
-        arrow_color = SlideshowConstants.ARROW_COLOR.value
-        arrow_alpha = SlideshowConstants.ARROW_ALPHA.value
+        if img_ratio > self.preview_ratio:
+            scaled_width = self.max_image_width
+            scaled_height = int(self.max_image_width / img_ratio)
+        else:
+            scaled_height = self.max_image_height
+            scaled_width = int(self.max_image_height * img_ratio)
 
-        # Left arrow background
-        left_x = self.preview_x
-        arrow_y = self.preview_y
-        arrow_height = self.preview_height
+        if scaled_height > 179 and scaled_width > 722:
+            scaled_height = 179
+            scaled_width = 722
 
-        draw_rect(left_x, arrow_y, arrow_width, arrow_height, (*arrow_color, arrow_alpha))
+        px, py = self.preview_coordinates
+        w, h = self.preview_dimensions
+        x = px + (w - scaled_width) // 2
+        y = py + (h - scaled_height) // 2
 
-        # Right arrow background
-        right_x = self.preview_x + self.preview_width - arrow_width
-        draw_rect(right_x, arrow_y, arrow_width, arrow_height, (*arrow_color, arrow_alpha))
+        draw_texture(texture['texture'], x, y, scaled_width, scaled_height)
 
-        # Draw arrow images centered vertically
-        arrow_image_size = SlideshowConstants.ARROW_IMAGE_SIZE.value
-        arrow_image_y = self.preview_y + (self.preview_height // 2) - (arrow_image_size // 2)
-        arrow_image_x_offset = (arrow_width - arrow_image_size) // 2
+    def preview_button_positions(self):
+        row1_y = self.row1_y
+        x = SlideshowConstants.TITLE_X.value
+        buttons = {}
+        padding = 0
+        for button in PreviewButtons:
+            width = self.textures[button.name][button.value].width // 2
+            height = self.textures[button.name][button.value].height // 2
+            buttons[key] = {'x': x + padding, 'y': row1_y, 'w': width, 'h': height}
+            padding = width + SlideshowConstants.BUTTON_MARGIN.value
+        return buttons
 
-        # Left arrow image
-        draw_texture(
-            self.left_arrow_texture,
-            left_x + arrow_image_x_offset,
-            arrow_image_y,
-            arrow_image_size,
-            arrow_image_size
-        )
-
-        # Right arrow image
-        draw_texture(
-            self.right_arrow_texture,
-            right_x + arrow_image_x_offset,
-            arrow_image_y,
-            arrow_image_size,
-            arrow_image_size
-        )
+    def define_button_positions(self):
+        """Define large button positions."""
+        row1_y = self.row1_y
+        x = SlideshowConstants.TITLE_X.value
+        padding = SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+        
+        for key, value in self.button_bounds.items():
+            self.button_bounds[key] = {'x': x, 'y': row1_y, 'w': SlideshowConstants.BUTTON_WIDTH.value, 'h': SlideshowConstants.BUTTON_HEIGHT.value}
+            x += self.textures[key]['image'].width // 2
+        return  self.button_bounds
+   
+    @property
+    def row1_y(self):
+        panel_y = self.get_control_panel_y()
+        row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
+        return row1_y 
 
     def draw_controls(self):
         """Draw control panel."""
-        panel_y = self.get_control_panel_y()
-        row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
-
-        button_x = self.preview_x
-
-        self.draw_button("All from Folder", button_x, row1_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button("Pick Files", button_x, row1_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button("Clear All", button_x, row1_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.aspect_ratio_dropdown.x = button_x
-        self.aspect_ratio_dropdown.y = row1_y
-        button_x += self.aspect_ratio_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.transition_dropdown.x = button_x
-        self.transition_dropdown.y = row1_y
-        button_x += self.transition_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button(f"Loop: {'ON' if self.image_loader.loop_enabled else 'OFF'}", button_x, row1_y)
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_small_button("-", button_x, row1_y)
-        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.FPS_BUTTON_MARGIN.value
-
-        fps_label_x = button_x
-        fps_label_y = row1_y + 12
-
-        text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
-
-        self.text_renderer.draw_text_over_image(
-            text=f"FPS: {self.current_fps}",
-            x_px=fps_label_x,
-            y_px=fps_label_y,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=text_color_255
-        )
-
-        button_x += SlideshowConstants.FPS_LABEL_WIDTH.value
-        self.draw_small_button("+", button_x, row1_y)
-        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.draw_button("Preview", button_x, row1_y)
-
-        self.draw_aspect_ratio_selector()
+        self.draw_selection_buttons()
         self.draw_transition_selector()
+        self.draw_aspect_ratio_selector()
+        self.draw_option_buttons()
 
-    def draw_button(self, label: str, x: int, y: int):
-        """Draw a button."""
-        draw_rect(
-            x,
-            y,
-            SlideshowConstants.BUTTON_WIDTH.value,
-            SlideshowConstants.BUTTON_HEIGHT.value,
-            SlideshowConstants.BUTTON_COLOR.value
-        )
 
-        border_color = (0.7, 0.7, 0.7, 1)
-        draw_rect_outline(
-            x,
-            y,
-            SlideshowConstants.BUTTON_WIDTH.value,
-            SlideshowConstants.BUTTON_HEIGHT.value,
-            1,
-            border_color
-        )
+    def draw_option_buttons(self):
+        x = self.current_x
+        y = self.default_y
 
-        text_x = x + 10
-        text_y = y + 12
+        for key, value in self.options_textures.items():
+            texture = value['texture']
+            image = value['image']
+            scale = SlideshowConstants.FPS_ICON_SCALE.value
+            width = int(image.width * scale)
+            height = int(image.height * scale)
+            draw_texture(texture, x, y, width, height)
+            self.set_button_coordinates(key, x, y)
 
-        button_text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.BUTTON_TEXT_COLOR.value)
+            if key == 'FPS':
+                text = f"FPS: {self.current_fps}"
+                text_size = SlideshowConstants.SMALL_TEXT.value
+                self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
+                text_width = calculate_text_width(text, text_size, self.text_renderer.font)
+                text_x = x + (width - text_width) // 2
+                text_y = y + (height // 2) - (text_size // 2)
+                self.text_renderer.draw_text_over_image(
+                    text=text,
+                    x_px=text_x,
+                    y_px=text_y,
+                    screen_w=ViewConstants.WINDOW_WIDTH.value,
+                    screen_h=ViewConstants.WINDOW_HEIGHT.value,
+                    color=(255,255,255)
+                )
 
-        self.text_renderer.draw_text_over_image(
-            text=label,
-            x_px=text_x,
-            y_px=text_y,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=button_text_color_255
-        )
+            x += width + SlideshowConstants.BUTTON_MARGIN.value
 
-    def draw_small_button(self, label: str, x: int, y: int):
-        """Draw a small button for FPS controls."""
-        btn_width = SlideshowConstants.SMALL_BUTTON_WIDTH.value
-        btn_height = SlideshowConstants.BUTTON_HEIGHT.value
+        self.current_x = x
 
-        draw_rect(x, y, btn_width, btn_height, SlideshowConstants.BUTTON_COLOR.value)
+    def draw_preview_buttons(self):
+        x = self.current_x
+        y = self.default_y
 
-        border_color = (0.7, 0.7, 0.7, 1)
-        draw_rect_outline(x, y, btn_width, btn_height, 1, border_color)
+        for key, value in self.preview_textures.items():
+            texture = value['texture']
+            image = value['image']
+            scale = SlideshowConstants.FPS_ICON_SCALE.value
+            width = int(image.width * scale)
+            height = int(image.height * scale)
+            draw_texture(texture, x, y, width, height)
+            self.set_button_coordinates(key, x, y)
+            x += width + SlideshowConstants.BUTTON_MARGIN.value
 
-        text_x = x + 12
-        text_y = y + 12
+        self.current_x = x
 
-        button_text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.BUTTON_TEXT_COLOR.value)
 
-        self.text_renderer.draw_text_over_image(
-            text=label,
-            x_px=text_x,
-            y_px=text_y,
-            screen_w=ViewConstants.WINDOW_WIDTH.value,
-            screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=button_text_color_255
-        )
+    @property
+    def default_y(self):
+        return self.get_control_panel_y() + SlideshowConstants.BUTTON_Y_OFFSET.value
 
-    def draw_return_button(self, x: int, y: int):
-        """Draw return button."""
-        self.draw_button("Return", x, y)
+    def draw_selection_buttons(self):
+        x = SlideshowConstants.TITLE_X.value
+        y = self.default_y
 
-    def draw_play_button(self, x: int, y: int):
-        """Draw play button."""
-        self.draw_button("Play", x, y)
+        for key, value in self.selection_textures.items():
+            texture = value['texture']
+            image = value['image']
+            scale = SlideshowConstants.FPS_ICON_SCALE.value
+            width = int(image.width * scale)
+            height = int(image.height * scale)
+            draw_texture(texture, x, y, width, height)
+            self.set_button_coordinates(key, x, y)
+            x += width + SlideshowConstants.BUTTON_MARGIN.value
 
-    def draw_pause_button(self, x: int, y: int):
-        """Draw pause button."""
-        self.draw_button("Pause", x, y)
+        self.current_x = x
 
-    def draw_replay_button(self, x: int, y: int):
-        """Draw replay button."""
-        self.draw_button("Replay", x, y)
+    def draw_arrow_buttons(self):
+        scale = SlideshowConstants.ARROW_IMAGE_SCALE.value
+        x, y = self.preview_coordinates
+        x -= 100
+        w, h = self.preview_dimensions
+        y = (y + h)//2
+        arrow_image_x_offset = (w + 17) 
+        for key, value in self.arrow_textures.items():
+            texture = value['texture']
+            image = value['image']
+            scale = SlideshowConstants.FPS_ICON_SCALE.value
+            width = int(image.width * scale)
+            height = int(image.height * scale)
+            draw_texture(texture, x, y, width, height)
+            x += width + arrow_image_x_offset
+
+        self.current_x = x
 
     def draw_info_text(self):
         """Draw information text."""
@@ -571,14 +621,12 @@ class SlideshowView:
         )
 
 
-
-
-
     def draw_image_counter(self, text_size):
         # Draw image counter below duration (spaced by text size * 1.5)
         counter_y = self.image_info_y(text_size)
         counter_text = f"Image {self.image_loader.current_index + 1} / {self.image_loader.get_image_count()}"
-        counter_x = self.preview_x + self.x_offset
+        x, y = self.preview_coordinates
+        counter_x = x #+ self.x_offset
         self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
         self.counter_width = calculate_text_width(counter_text, text_size, self.text_renderer.font)
 
@@ -592,7 +640,9 @@ class SlideshowView:
         )
 
     def image_info_y(self, text_size):
-        return self.preview_y + self.preview_height + (text_size // 2)
+        x, y = self.preview_coordinates
+        w, h = self.preview_dimensions
+        return y + h + (text_size // 2)
 
     def draw_filename(self, text_size):
         # Draw filename below preview area (spaced by half text size)
@@ -600,7 +650,8 @@ class SlideshowView:
         if current_path:
             filename = current_path.name
             filename_y = self.image_info_y(text_size)
-            filename_x = self.preview_x + self.x_offset + self.counter_width + SlideshowConstants.COUNTER_FILENAME_SPACING.value
+            x, y = self.preview_coordinates
+            filename_x = x + self.counter_width + SlideshowConstants.COUNTER_FILENAME_SPACING.value
 
             max_chars = SlideshowConstants.FILENAME_MAX_CHARS.value
             if len(filename) > max_chars:
@@ -617,11 +668,20 @@ class SlideshowView:
 
     def draw_transition_selector(self):
         """Draw transition selector dropdown."""
+
+        self.transition_dropdown.x = self.current_x
+        self.transition_dropdown.y = self.row1_y
+        
         self.transition_dropdown.draw()
+        self.current_x += self.transition_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
 
     def draw_aspect_ratio_selector(self):
         """Draw aspect ratio selector dropdown."""
+        self.aspect_ratio_dropdown.x = self.current_x
+        self.aspect_ratio_dropdown.y = self.row1_y
+        
         self.aspect_ratio_dropdown.draw()
+        self.current_x += self.aspect_ratio_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
 
     def handle_scroll(self, x: int, y: int, scroll_y: float):
         """Handle scroll events."""
@@ -640,30 +700,24 @@ class SlideshowView:
     def handle_click(self, x: int, y: int):
         """Handle mouse click events."""
         if self.is_previewing:
-            panel_y = self.get_control_panel_y()
-            button_x = self.preview_x
-            button_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
 
             if self.is_button_clicked(x, y, button_x, button_y):
                 self.handle_play_click()
                 return
 
-            button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
             if self.is_button_clicked(x, y, button_x, button_y):
                 self.handle_pause_click()
                 return
 
-            button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
             if self.is_button_clicked(x, y, button_x, button_y):
                 self.handle_replay_click()
                 return
-
-            button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+            
             if self.is_button_clicked(x, y, button_x, button_y):
                 self.handle_return_click()
                 return
 
-            button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
             if self.is_button_clicked(x, y, button_x, button_y):
                 self.export_video()
                 return
@@ -674,7 +728,6 @@ class SlideshowView:
             for format_option in ExportFormat:
                 if format_option.value == selected_value:
                     self.export_format = format_option
-                    self.update_preview_dimensions()
                     break
             return
 
@@ -689,8 +742,7 @@ class SlideshowView:
                         break
             return
 
-        # Check navigation arrow clicks
-        arrow_click = self.check_arrow_click(x, y)
+
         if arrow_click == 'left':
             self.image_loader.previous_image()
             return
@@ -698,44 +750,32 @@ class SlideshowView:
             self.image_loader.next_image()
             return
 
-        panel_y = self.get_control_panel_y()
-        row1_y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
-
-        button_x = self.preview_x
-
         if self.is_button_clicked(x, y, button_x, row1_y):
             self.load_folder()
             return
 
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
         if self.is_button_clicked(x, y, button_x, row1_y):
             self.load_files()
             return
 
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
         if self.is_button_clicked(x, y, button_x, row1_y):
             self.clear_all_images()
             return
-
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
-        button_x += self.aspect_ratio_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
-        button_x += self.transition_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
 
         if self.is_button_clicked(x, y, button_x, row1_y):
             self.image_loader.toggle_loop()
             return
 
-        button_x += SlideshowConstants.BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
+
         if self.is_small_button_clicked(x, y, button_x, row1_y):
             self.adjust_fps(-1)
             return
 
-        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.FPS_BUTTON_MARGIN.value + SlideshowConstants.FPS_LABEL_WIDTH.value
         if self.is_small_button_clicked(x, y, button_x, row1_y):
             self.adjust_fps(1)
             return
 
-        button_x += SlideshowConstants.SMALL_BUTTON_WIDTH.value + SlideshowConstants.BUTTON_MARGIN.value
         if self.is_button_clicked(x, y, button_x, row1_y):
             self.generate_preview()
             return
@@ -760,12 +800,14 @@ class SlideshowView:
         if self.image_loader.get_image_count() == 0 or self.is_previewing:
             return None
 
-        arrow_width = SlideshowConstants.ARROW_WIDTH.value
-        left_x = self.preview_x
-        right_x = self.preview_x + self.preview_width - arrow_width
+        arrow_width = self.arrow_textures[ArrowTextures.LEFT_ARROW.name]['image'].width
+        px, py = self.preview_coordinates
+        w, h = self.preview_dimensions
+        left_x = px
+        right_x = px + w - arrow_width
 
         # Check if click is within preview area vertically
-        if not (self.preview_y <= y <= self.preview_y + self.preview_height):
+        if not (py <= y <= py + h):
             return None
 
         # Check left arrow
@@ -781,11 +823,9 @@ class SlideshowView:
     def generate_preview(self):
         """Generate preview video."""
         if self.image_loader.get_image_count() == 0:
-            logger.warning("No images to preview")
             return
 
         if self.show_progress:
-            logger.warning("Export already in progress")
             return
 
         temp_dir = tempfile.gettempdir()
@@ -813,9 +853,6 @@ class SlideshowView:
 
         if success:
             self.is_previewing = True
-            logger.info("Preview video generated successfully!")
-        else:
-            logger.error("Preview generation failed")
 
     def load_folder(self):
         """Load images from folder."""
@@ -826,7 +863,6 @@ class SlideshowView:
 
         if folder_path:
             self.image_loader.load_from_folder(folder_path)
-            logger.info(f"Loaded {self.image_loader.get_image_count()} images")
 
         root.destroy()
 
@@ -846,40 +882,26 @@ class SlideshowView:
             ]
         )
 
-        logger.info(f"File dialog returned {len(file_paths) if file_paths else 0} files")
-
         if file_paths:
             file_list = list(file_paths)
-            logger.info(f"Converting to list: {len(file_list)} files")
-            logger.info(f"First few files: {file_list[:3]}")
-
             self.image_loader.load_from_files(file_list)
-            logger.info(f"After loading - image count: {self.image_loader.get_image_count()}")
-            logger.info(f"Current index: {self.image_loader.current_index}")
 
         root.destroy()
 
     def handle_file_drop(self, paths):
         """Handle dropped files/folders."""
-        logger.info(f"Files dropped: {paths}")
-
         if not paths:
-            logger.warning("No paths received in drop")
             return
 
         if len(paths) == 1:
             path = Path(paths[0])
-            logger.info(f"Single path dropped: {path}, is_dir: {path.is_dir()}, is_file: {path.is_file()}")
 
             if path.is_dir():
                 self.image_loader.load_from_folder(str(path))
             elif path.is_file():
                 self.image_loader.load_from_files([str(path)])
         else:
-            logger.info(f"Multiple paths dropped: {len(paths)} files")
             self.image_loader.load_from_files([str(p) for p in paths])
-
-        logger.info(f"Loaded {self.image_loader.get_image_count()} images from dropped files")
 
     def update_export_progress(self, message, progress):
         """Update export progress."""
@@ -888,7 +910,6 @@ class SlideshowView:
     def export_video(self):
         """Export video."""
         if self.image_loader.get_image_count() == 0:
-            logger.warning("No images to export")
             return
 
         root = tk.Tk()
@@ -915,7 +936,7 @@ class SlideshowView:
             thread.daemon = True
             thread.start()
 
-    def _run_export_thread(self, output_path):
+    def _run_export_thread(self, output_path):#good
         """Thread function for video export."""
         success = self.video_exporter.export_video(self.image_loader.image_paths, output_path)
 
@@ -923,17 +944,11 @@ class SlideshowView:
 
         self.show_progress = False
 
-        if success:
-            logger.info("Video exported successfully!")
-        else:
-            logger.error("Video export failed")
-
-    def adjust_fps(self, delta: int):
+    def adjust_fps(self, delta: int):#good
         """Adjust FPS value."""
         self.current_fps += delta
         self.current_fps = max(SlideshowConstants.MIN_FPS.value, min(SlideshowConstants.MAX_FPS.value, self.current_fps))
 
-    def clear_all_images(self):
+    def clear_all_images(self):#good
         """Clear all loaded images."""
-        self.image_loader.clear_images()
-        logger.info("Cleared all images")
+        self.image_loader.clear_images() 

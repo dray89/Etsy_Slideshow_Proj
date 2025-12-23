@@ -3,12 +3,8 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 from PIL import Image, ImageDraw, ImageFont, ImageChops
 from slideshow_constants import SlideshowConstants, ExportFormat, TransitionType, TransitionConstants
-from async_logger import AsyncLogger
 import tempfile
 import os
-
-logger = AsyncLogger(app_name="Art Slideshow Studio")
-
 
 class VideoExporter:
     """Handles video export functionality."""
@@ -77,49 +73,40 @@ class VideoExporter:
     def export_video(self, image_paths: List[Path], output_path: str):
         """Export images to MP4 video using FFmpeg xfade transitions."""
         if not image_paths:
-            logger.warning("No images to export")
             return False
 
-        try:
-            temp_dir = tempfile.mkdtemp()
-            image_dir = Path(temp_dir) / "images"
-            image_dir.mkdir(exist_ok=True)
+        temp_dir = tempfile.mkdtemp()
+        image_dir = Path(temp_dir) / "images"
+        image_dir.mkdir(exist_ok=True)
 
-            if self.export_format == ExportFormat.SQUARE_1_1:
-                width = SlideshowConstants.EXPORT_1_1_WIDTH.value
-                height = SlideshowConstants.EXPORT_1_1_HEIGHT.value
-            else:
-                width = SlideshowConstants.EXPORT_9_16_WIDTH.value
-                height = SlideshowConstants.EXPORT_9_16_HEIGHT.value
+        format_dimensions = {
+            ExportFormat.SQUARE_1_1: (SlideshowConstants.EXPORT_1_1_WIDTH.value, SlideshowConstants.EXPORT_1_1_HEIGHT.value),
+            ExportFormat.WIDESCREEN_16_9: (SlideshowConstants.EXPORT_16_9_WIDTH.value, SlideshowConstants.EXPORT_16_9_HEIGHT.value),
+            ExportFormat.STANDARD_4_3: (SlideshowConstants.EXPORT_4_3_WIDTH.value, SlideshowConstants.EXPORT_4_3_HEIGHT.value),
+            ExportFormat.PORTRAIT_4_5: (SlideshowConstants.EXPORT_4_5_WIDTH.value, SlideshowConstants.EXPORT_4_5_HEIGHT.value),
+            ExportFormat.VERTICAL_2_3: (SlideshowConstants.EXPORT_2_3_WIDTH.value, SlideshowConstants.EXPORT_2_3_HEIGHT.value),
+            ExportFormat.VERTICAL_9_16: (SlideshowConstants.EXPORT_9_16_WIDTH.value, SlideshowConstants.EXPORT_9_16_HEIGHT.value),
+        }
+        width, height = format_dimensions[self.export_format]
 
-            prepared_images = []
-            total_images = len(image_paths)
+        prepared_images = []
+        total_images = len(image_paths)
 
-            for idx, img_path in enumerate(image_paths):
-                if self.progress_callback:
-                    progress = (idx / total_images) * 50
-                    self.progress_callback(f"Preparing image {idx + 1}/{total_images}", progress)
-
-                frame = self.prepare_frame(img_path, width, height)
-                prepared_path = image_dir / f"image_{idx:05d}.png"
-                frame.save(prepared_path)
-                prepared_images.append(prepared_path)
-
+        for idx, img_path in enumerate(image_paths):
             if self.progress_callback:
-                self.progress_callback("Encoding video with FFmpeg...", 50)
+                progress = (idx / total_images) * 50
+                self.progress_callback(f"Preparing image {idx + 1}/{total_images}", progress)
 
-            success = self.run_ffmpeg_with_xfade(prepared_images, output_path, self.fps)
+            frame = self.prepare_frame(img_path, width, height)
+            prepared_path = image_dir / f"image_{idx:05d}.png"
+            frame.save(prepared_path)
+            prepared_images.append(prepared_path)
 
-            self.cleanup_temp_dir(temp_dir)
+        success = self.run_ffmpeg_with_xfade(prepared_images, output_path, self.fps)
 
-            if self.progress_callback:
-                self.progress_callback("Export complete!", 100)
+        self.cleanup_temp_dir(temp_dir)
 
-            return success
-
-        except Exception as e:
-            logger.error(f"Error exporting video", exception=e)
-            return False
+        return success
 
     def prepare_frame(self, img_path: Path, target_width: int, target_height: int) -> Image.Image:
         """Prepare a single frame with resizing, letterboxing, text, and watermark."""
@@ -142,34 +129,6 @@ class VideoExporter:
         x_offset = (target_width - new_width) // 2
         y_offset = (target_height - new_height) // 2
         canvas.paste(img, (x_offset, y_offset), img)
-
-        if self.watermark_path and Path(self.watermark_path).exists():
-            watermark = Image.open(self.watermark_path).convert('RGBA')
-            wm_width = target_width // 6
-            wm_ratio = wm_width / watermark.width
-            wm_height = int(watermark.height * wm_ratio)
-            watermark = watermark.resize((wm_width, wm_height), Image.Resampling.LANCZOS)
-
-            wm_x = target_width - wm_width - 20
-            wm_y = target_height - wm_height - 20
-            canvas.paste(watermark, (wm_x, wm_y), watermark)
-
-        if self.overlay_text:
-            draw = ImageDraw.Draw(canvas)
-            try:
-                font = ImageFont.truetype("arial.ttf", 48)
-            except Exception:
-                font = ImageFont.load_default()
-
-            text_bbox = draw.textbbox((0, 0), self.overlay_text, font=font)
-            text_width = text_bbox[2] - text_bbox[0]
-            text_height = text_bbox[3] - text_bbox[1]
-
-            text_x = (target_width - text_width) // 2
-            text_y = target_height - text_height - 40
-
-            draw.text((text_x + 2, text_y + 2), self.overlay_text, font=font, fill=(0, 0, 0, 128))
-            draw.text((text_x, text_y), self.overlay_text, font=font, fill=(255, 255, 255, 255))
 
         return canvas.convert('RGB')
 
@@ -209,17 +168,13 @@ class VideoExporter:
             result = subprocess.run(cmd, capture_output=True, text=True)
 
             if result.returncode == 0:
-                logger.info(f"Video exported successfully to {output_path}")
                 return True
             else:
-                logger.error(f"FFmpeg error: {result.stderr}")
                 return False
 
         except FileNotFoundError:
-            logger.error("FFmpeg not found. Please install FFmpeg to export videos.")
             return False
         except Exception as e:
-            logger.error(f"Error running FFmpeg", exception=e)
             return False
 
     def build_xfade_filter(self, num_images: int, xfade_name: str, display_time: float) -> str:
@@ -264,17 +219,13 @@ class VideoExporter:
             result = subprocess.run(cmd, capture_output=True, text=True)
 
             if result.returncode == 0:
-                logger.info(f"Video exported successfully to {output_path}")
                 return True
             else:
-                logger.error(f"FFmpeg error: {result.stderr}")
                 return False
 
         except FileNotFoundError:
-            logger.error("FFmpeg not found. Please install FFmpeg to export videos.")
             return False
         except Exception as e:
-            logger.error(f"Error running FFmpeg", exception=e)
             return False
 
     def cleanup_temp_dir(self, temp_dir: str):
@@ -283,4 +234,4 @@ class VideoExporter:
             import shutil
             shutil.rmtree(temp_dir)
         except Exception as e:
-            logger.warning(f"Error cleaning up temp directory", exception=e)
+            pass

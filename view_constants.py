@@ -5,9 +5,10 @@ class ViewConstants(Enum):
     """Standard constants for all views with card layout."""
     # Application
     APP_NAME = "Art Slideshow Studio"
+    BACKGROUND_PATH = "assets/background.png"
 
     # Window dimensions (source of truth)
-    WINDOW_WIDTH = 1250
+    WINDOW_WIDTH = 1500
     WINDOW_HEIGHT = 950
     SIDEBAR_WIDTH = 0
 

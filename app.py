@@ -49,7 +49,7 @@ class App:
             self.icon = Icon()
 
             # Create the background (shared by all views)
-            self.background = Background(resource_path('assets/background.png'))
+            self.background = Background(resource_path(ViewConstants.BACKGROUND_PATH.value))
 
             # Load app name logo
             self.app_name_texture, app_name_img = gl.load_texture(resource_path('assets/app_name.png'), transpose=False)

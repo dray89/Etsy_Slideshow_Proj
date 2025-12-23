@@ -1,5 +1,5 @@
 from enum import Enum
-
+from view_constants import ViewConstants
 
 class SlideshowConstants(Enum):
     """Constants for slideshow functionality."""
@@ -16,6 +16,18 @@ class SlideshowConstants(Enum):
 
     EXPORT_1_1_WIDTH = 1080
     EXPORT_1_1_HEIGHT = 1080
+
+    EXPORT_16_9_WIDTH = 1920
+    EXPORT_16_9_HEIGHT = 1080
+
+    EXPORT_4_3_WIDTH = 1440
+    EXPORT_4_3_HEIGHT = 1080
+
+    EXPORT_4_5_WIDTH = 1080
+    EXPORT_4_5_HEIGHT = 1350
+
+    EXPORT_2_3_WIDTH = 1080
+    EXPORT_2_3_HEIGHT = 1620
 
     EXPORT_9_16_WIDTH = 1080
     EXPORT_9_16_HEIGHT = 1920
@@ -48,10 +60,12 @@ class SlideshowConstants(Enum):
     NO_IMAGES_HEIGHT_MULTIPLE = 0.6
 
     # Navigation arrows
-    ARROW_WIDTH = 60
     ARROW_ALPHA = 0.7
     ARROW_COLOR = (1, 1, 1)
-    ARROW_IMAGE_SIZE = 40
+    ARROW_IMAGE_SCALE = .5
+
+    # FPS button icons
+    FPS_ICON_SCALE = 0.5
 
     BUTTON_COLOR = (0.95, 0.95, 0.95, 1)
     BUTTON_HOVER_COLOR = (0.85, 0.85, 0.85, 1)
@@ -61,11 +75,16 @@ class SlideshowConstants(Enum):
     SLIDER_THUMB_COLOR = (0.3, 0.7, 0.6, 1)
 
     IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.bmp']
+    TITLE_X = ViewConstants.CARD_X.value + ViewConstants.TITLE_X_OFFSET.value
 
 
 class ExportFormat(Enum):
     """Video export format options."""
     SQUARE_1_1 = "1:1 (1080x1080)"
+    WIDESCREEN_16_9 = "16:9 (1920x1080)"
+    STANDARD_4_3 = "4:3 (1440x1080)"
+    PORTRAIT_4_5 = "4:5 (1080x1350)"
+    VERTICAL_2_3 = "2:3 (1080x1620)"
     VERTICAL_9_16 = "9:16 (1080x1920)"
 
 
