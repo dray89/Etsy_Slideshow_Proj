@@ -37,6 +37,9 @@ class PreviewTextures(Enum):
     RETURN = 'assets/return.png'
     EXPORT = 'assets/export.png'
 
+class Dropdowns(Enum):
+    TRANSITION_DROPDOWN = "TRANSITION_DROPDOWN"
+    ASPECT_RATIO = "ASPECT_RATIO"
 
 class PlaceholderTextures(Enum):
     PLACEHOLDER_TEXT = 'assets/no_images_loaded.png'
@@ -146,6 +149,7 @@ class SlideshowView:
 
     @property
     def preview_dimensions(self):
+        ''' width and height of the preview area '''
         aspect_ratios = self.aspect_ratios
         aspect_ratio = aspect_ratios[self.export_format]
         max_width = self.max_width 
@@ -162,7 +166,7 @@ class SlideshowView:
 
     @property
     def preview_coordinates(self):
-        """Preview Coordinates."""
+        """Preview Coordinates. x and y positions of the preview area"""
         max_width = self.max_width
         max_height = self.max_height
 
@@ -207,7 +211,7 @@ class SlideshowView:
         x = SlideshowConstants.TITLE_X.value
         y = panel_y + SlideshowConstants.BUTTON_Y_OFFSET.value
 
-        draw_preview_buttons()
+        self.draw_preview_buttons()
 
     def draw_preview_area(self):
         """Draw the preview area background."""
@@ -243,6 +247,7 @@ class SlideshowView:
 
     @property 
     def max_image_width(self):
+        ''' max image width of the image. width and height of the preview area minus a padding '''
         w, h = self.preview_dimensions
         padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
         return w - (padding * 2)
@@ -253,6 +258,21 @@ class SlideshowView:
         padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
         return h - (padding * 2)
 
+    @property
+    def image_aspect_ratio(self):
+        current_path = self.image_loader.get_current_image()
+        if not current_path:
+            return
+
+
+        img = Image.open(current_path)
+        img_width, img_height = img.size
+
+        # Add padding to ensure image doesn't touch edges
+ 
+        aspect_ratio = img_width / img_height
+        return aspect_ratio 
+
     def draw_current_image(self):
         """Draw the current image in the preview area."""
 
@@ -261,35 +281,22 @@ class SlideshowView:
             self.draw_no_image_message()
             return
 
-        current_path = self.image_loader.get_current_image()
-        if not current_path:
-            return
+        draw_width, draw_height = self.draw_dimensions
 
-        try:
-            img = Image.open(current_path)
-            img_width, img_height = img.size
+        # Center the image in the preview area
+        x_offset = self.x_offset
+        y_offset = self.y_offset
+        x, y = self.preview_coordinates
 
-            # Add padding to ensure image doesn't touch edges
- 
-            aspect_ratio = img_width / img_height
+        draw_texture(
+            texture_id,
+            x + x_offset,
+            y + y_offset,
+            draw_width,
+            draw_height
+        )
 
-            draw_width, draw_height = self.draw_dimensions
 
-            # Center the image in the preview area
-            x_offset = self.x_offset
-            y_offset = self.y_offset
-            x, y = self.preview_coordinates
-
-            draw_texture(
-                texture_id,
-                x + x_offset,
-                y + y_offset,
-                draw_width,
-                draw_height
-            )
-
-        except Exception as e:
-            pass
 
     @property
     def x_offset(self):
@@ -305,8 +312,8 @@ class SlideshowView:
 
     @property
     def draw_dimensions(self):
-        max_width = self.max_width 
-        max_height = self.max_height 
+        max_width = self.max_image_width 
+        max_height = self.max_image_height 
         aspect_ratio = self.aspect_ratios[self.export_format]
         w, h = self.preview_dimensions
         preview_ratio = w/h 
@@ -320,8 +327,16 @@ class SlideshowView:
             draw_height = max_height
             draw_width = int(max_height * aspect_ratio)
 
-        return (draw_width, draw_height)
+        aspect_ratio = self.image_aspect_ratio
 
+        if aspect_ratio > max_width / max_height:
+            draw_width = max_width 
+            draw_height = int(max_width / aspect_ratio)
+        else:
+            draw_height = max_height
+            draw_width = int(max_height * aspect_ratio)
+
+        return (draw_width, draw_height)
 
 
     def initialize_video_capture(self):
@@ -380,16 +395,10 @@ class SlideshowView:
         if not self.video_frame_texture:
             return
 
-        img_width, img_height = self.video_frame_width, self.video_frame_height
-        padding = SlideshowConstants.PREVIEW_IMAGE_PADDING.value
-        w, h = self.preview_dimensions
-        max_width = w - (padding * 2)
-        max_height = h - (padding * 2)
+        max_width = self.max_image_width
+        max_height = self.max_image_height
 
-        aspect_ratio = img_width / img_height
-        preview_ratio = max_width / max_height
-
-        draw_width, draw_height = self.draw_dimensions()
+        draw_width, draw_height = self.draw_dimensions
 
         x, y = self.preview_coordinates
         draw_texture(
@@ -700,6 +709,7 @@ class SlideshowView:
         self.transition_dropdown.y = self.row1_y
         
         self.transition_dropdown.draw()
+        self.set_button_coordinates(Dropdowns.TRANSITION_DROPDOWN.name, self.transition_dropdown.x, self.transition_dropdown.y, self.transition_dropdown.width, self.transition_dropdown.height)
         self.current_x += self.transition_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
 
     def draw_aspect_ratio_selector(self):
@@ -708,6 +718,7 @@ class SlideshowView:
         self.aspect_ratio_dropdown.y = self.row1_y
         
         self.aspect_ratio_dropdown.draw()
+        self.set_button_coordinates(Dropdowns.ASPECT_RATIO.name, self.aspect_ratio_dropdown.x, self.aspect_ratio_dropdown.y, self.aspect_ratio_dropdown.width, self.aspect_ratio_dropdown.height)
         self.current_x += self.aspect_ratio_dropdown.width + SlideshowConstants.BUTTON_MARGIN.value
 
     def handle_scroll(self, x: int, y: int, scroll_y: float):
