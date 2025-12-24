@@ -196,6 +196,7 @@ class SlideshowView:
             self.draw_video_preview()
             self.draw_video_controls()
             self.draw_contact_support()
+            self.draw_eula_link()
         else:
             self.draw_current_image()
 
@@ -211,6 +212,7 @@ class SlideshowView:
             self.aspect_ratio_dropdown.draw_list()
             self.transition_dropdown.draw_list()
             self.draw_contact_support()
+            self.draw_eula_link()
 
     def draw_video_controls(self):
         """Draw video playback controls."""
@@ -668,6 +670,30 @@ class SlideshowView:
         draw_texture(texture, x, y, width, height)
         self.set_button_coordinates(SupportTextures.CONTACT_SUPPORT.name, x, y, width, height)
 
+    def draw_eula_link(self):
+        """Draw EULA link text in lower right."""
+        text = "End User License Agreement"
+        text_size = SlideshowConstants.SMALL_TEXT.value
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
+        text_width = calculate_text_width(text, text_size, self.text_renderer.font)
+
+        x = ViewConstants.CARD_X.value + ViewConstants.CARD_WIDTH.value - text_width - 20
+        y = ViewConstants.CARD_Y.value + ViewConstants.CARD_HEIGHT.value - text_size - 20
+
+        self.text_renderer.draw_text_over_image(
+            text=text,
+            x_px=x,
+            y_px=y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=(100, 100, 200, 255)
+        )
+
+        self.eula_link_x = x
+        self.eula_link_y = y
+        self.eula_link_width = text_width
+        self.eula_link_height = text_size
+
     def draw_info_text(self):
         """Draw information text."""
         if self.image_loader.get_image_count() == 0:
@@ -790,6 +816,11 @@ class SlideshowView:
                       coords['y'] <= y <= coords['y'] + coords['h']):
             self.open_support_email()
             return
+
+        if hasattr(self, 'eula_link_x'):
+            if (self.eula_link_x <= x <= self.eula_link_x + self.eula_link_width and
+                self.eula_link_y <= y <= self.eula_link_y + self.eula_link_height):
+                return "EULA"
 
         if self.is_previewing:
             coords = self.button_coordinates.get(PreviewTextures.PLAY.name)
