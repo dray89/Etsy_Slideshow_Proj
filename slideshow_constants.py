@@ -3,7 +3,7 @@ from view_constants import ViewConstants
 
 class SlideshowConstants(Enum):
     """Constants for slideshow functionality."""
-    MIN_FPS = 1
+    MIN_FPS = 0.1
     MAX_FPS = 30
     DEFAULT_FPS = 5
 
