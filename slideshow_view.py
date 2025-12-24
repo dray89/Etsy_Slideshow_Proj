@@ -707,7 +707,7 @@ class SlideshowView:
         text_size = SlideshowConstants.TEXT_SIZE.value
 
         # Calculate and display video duration (matches video_exporter display_time calculation)
-        display_time = max(1.0, 1.0 / self.current_fps)
+        display_time = 1.0 / self.current_fps
         total_seconds = self.image_loader.get_image_count() * display_time
         hours = int(total_seconds // 3600)
         minutes = int((total_seconds % 3600) // 60)

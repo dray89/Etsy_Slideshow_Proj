@@ -135,7 +135,7 @@ class VideoExporter:
     def run_ffmpeg_with_xfade(self, image_paths: List[Path], output_path: str, fps: int) -> bool:
         """Run FFmpeg with xfade filter for transitions."""
         try:
-            display_time = max(1.0, 1.0 / fps)
+            display_time = 1.0 / fps
 
             if self.transition_type == TransitionType.NONE or len(image_paths) == 1:
                 return self.run_ffmpeg_without_transitions(image_paths, output_path, display_time)
