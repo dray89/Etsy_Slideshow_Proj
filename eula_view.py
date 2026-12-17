@@ -7,7 +7,7 @@ import gl_wrapper as gl
 
 class EulaConstants(Enum):
     """EULA view configuration constants."""
-    START_X_OFFSET = 60
+    START_X_OFFSET = 150
     CONTENT_WIDTH = 1100
     TITLE_Y = 80
     CONTENT_START_Y = 140
@@ -15,10 +15,10 @@ class EulaConstants(Enum):
     TEXT_SIZE = 14
     TITLE_SIZE = 24
     BACK_BTN_X_OFFSET = 20
-    BACK_BTN_Y_OFFSET = 20
+    BACK_BTN_Y_OFFSET = 70
     BACK_BTN_WIDTH = 80
     BACK_BTN_HEIGHT = 75
-    BACK_BTN_ICON = "assets/arrow_right.png"
+    BACK_BTN_ICON = "assets/left_arrow.png"
     TEXT_COLOR = (60, 60, 60, 255)
     TITLE_COLOR = (21, 101, 192, 255)
 
