@@ -56,7 +56,7 @@ class EulaView:
             ("6. Updates", True),
             ("We may provide updates or modifications to the software at our discretion. Updates may be automatic or require user action.", False),
             ("", False),
-            ("For support, contact: raydebra89@gmail.com", False),
+            ("For support, contact: raydebra89@gmail.com. This software uses libraries from the FFmpeg project under the LGPLv2.1 license. I do not own any rights to the FFmpeg libraries. For more information, see: https://www.ffmpeg.org/.", False),
         ]
 
     def draw_back_button(self):
