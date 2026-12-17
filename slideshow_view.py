@@ -52,8 +52,8 @@ class ArrowTextures(Enum):
 
 class SelectionTextures(Enum):
     ALL_FROM_FOLDER = 'assets/button.png'
-    PICK_FILES = 'assets/button.png'
-    CLEAR_ALL = 'assets/button.png'
+    PICK_FILES = 'assets/button2.png'
+    CLEAR_ALL = 'assets/button3.png'
 
 class OptionsTextures(Enum):
     MINUS = 'assets/minus_sign.png'
@@ -669,34 +669,44 @@ class SlideshowView:
             height = int(image.height * scale)
             draw_texture(texture, x, y, width, height)
             self.set_button_coordinates(key, x, y, width, height)
-
-            if key == 'ALL_FROM_FOLDER':
-                text = "Choose Folder"
-            elif key == 'PICK_FILES':
-                text = "Choose Files"
-            elif key == 'CLEAR_ALL':
-                text = "Clear Selections"
-            else:
-                text = None
-
-            if text:
-                text_size = SlideshowConstants.SMALL_TEXT.value
-                self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
-                text_width = calculate_text_width(text, text_size, self.text_renderer.font)
-                text_x = x + (width - text_width) // 2
-                text_y = y + (height // 2) - (text_size // 2)
-
-                self.text_renderer.draw_text_over_image(
-                    text=text,
-                    x_px=text_x,
-                    y_px=text_y,
-                    screen_w=ViewConstants.WINDOW_WIDTH.value,
-                    screen_h=ViewConstants.WINDOW_HEIGHT.value,
-                    color=(255, 255, 255)
-                )
             x += width + SlideshowConstants.BUTTON_MARGIN.value
 
         self.current_x = x
+
+        labels = {
+            'ALL_FROM_FOLDER': "Choose Folder",
+            'PICK_FILES': "Choose Files",
+            'CLEAR_ALL': "Clear Selections"
+        }
+
+        for key, text in labels.items():
+            coords = self.button_coordinates[key]
+            x = coords['x']
+            y = coords['y']
+            width = coords['w']
+            height = coords['h']
+
+            text_size = SlideshowConstants.SMALL_TEXT.value
+            self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
+
+            text_width = calculate_text_width(
+                text, text_size, self.text_renderer.font
+            )
+
+            text_x = x + (width - text_width) // 2
+            text_y = y + (height // 2) - (text_size // 2)
+
+            self.text_renderer.draw_text_over_image(
+                text=text,
+                x_px=text_x,
+                y_px=text_y,
+                screen_w=ViewConstants.WINDOW_WIDTH.value,
+                screen_h=ViewConstants.WINDOW_HEIGHT.value,
+                color=(255, 255, 255)
+            )
+
+ 
+        
 
     def draw_arrow_buttons(self):
         scale = SlideshowConstants.ARROW_IMAGE_SCALE.value
