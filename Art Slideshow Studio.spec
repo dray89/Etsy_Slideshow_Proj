@@ -1,10 +1,21 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
+import sys
+from PyInstaller.utils.hooks import collect_dynamic_libs
+
+glfw_binaries = collect_dynamic_libs('glfw')
+
+# Conda often places glfw3.dll in Library\bin instead of site-packages\glfw
+conda_glfw_dll = os.path.join(sys.prefix, 'Library', 'bin', 'glfw3.dll')
+if os.path.exists(conda_glfw_dll):
+    glfw_binaries.append((conda_glfw_dll, 'glfw'))
+    glfw_binaries.append((conda_glfw_dll, '.'))
 
 
 a = Analysis(
     ['app.py'],
     pathex=[],
-    binaries=[('bin/ffmpeg.exe', '.')],
+    binaries=[('ffmpeg.exe', '.')] + glfw_binaries,
     datas=[('assets', 'assets')],
     hiddenimports=[],
     hookspath=[],

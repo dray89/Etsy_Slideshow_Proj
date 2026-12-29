@@ -4,12 +4,12 @@ import gl_wrapper as gl
 from gl_wrapper import GLConstants
 import glfw_wrapper as glfw
 from pathlib import Path
+from helpers import resource_path
 
 
 class IconConstants(Enum):
     """Icon configuration constants for OpenGL texture rendering."""
-    BASE_DIR = Path(__file__).resolve().parent
-    ICON_PATH = BASE_DIR / "assets" / "icon.png"
+    ICON_PATH = Path(resource_path("assets/icon.png"))
     ICON_WIDTH = 32  # Windows taskbar icon size
     ICON_HEIGHT = 32  # Windows taskbar icon size
     SMALL_ICON_SIZE = 16  # Small icon for title bar

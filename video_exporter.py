@@ -1,12 +1,11 @@
 import subprocess
 from pathlib import Path
 from typing import List, Optional, Tuple
-from PIL import Image, ImageDraw, ImageFont, ImageChops
+from PIL import Image
 from slideshow_constants import SlideshowConstants, ExportFormat, TransitionType, TransitionConstants
 import tempfile
 import os
 import sys
-import subprocess
 from helpers import resource_path
 
 class VideoExporter:
@@ -23,6 +22,7 @@ class VideoExporter:
         self.transition_duration = TransitionConstants.DEFAULT_DURATION.value
         self.progress_callback = None
 
+    @staticmethod
     def get_ffmpeg_path() -> str:
         bundled = resource_path("ffmpeg.exe")
         return bundled if os.path.exists(bundled) else "ffmpeg"
@@ -60,10 +60,10 @@ class VideoExporter:
             TransitionType.NONE: None,
             TransitionType.FADE: 'fadeblack' if bg_color == (0, 0, 0) else 'fadewhite',
             TransitionType.CROSSFADE: 'fade',
-            TransitionType.SLIDE_LEFT: 'slideleft',
-            TransitionType.SLIDE_RIGHT: 'slideright',
-            TransitionType.SLIDE_UP: 'slideup',
-            TransitionType.SLIDE_DOWN: 'slidedown',
+            TransitionType.SLIDE_LEFT: 'coverleft',
+            TransitionType.SLIDE_RIGHT: 'coverright',
+            TransitionType.SLIDE_UP: 'coverup',
+            TransitionType.SLIDE_DOWN: 'coverdown',
             TransitionType.PUSH_LEFT: 'slideleft',
             TransitionType.PUSH_RIGHT: 'slideright',
             TransitionType.PUSH_UP: 'slideup',
@@ -72,7 +72,7 @@ class VideoExporter:
             TransitionType.WIPE_RIGHT: 'wiperight',
             TransitionType.WIPE_UP: 'wipeup',
             TransitionType.WIPE_DOWN: 'wipedown',
-            TransitionType.ZOOM_IN: 'fade',
+            TransitionType.ZOOM_IN: 'zoomin',
             TransitionType.ZOOM_OUT: 'fade',
         }
         return mapping.get(transition_type)
@@ -101,7 +101,7 @@ class VideoExporter:
 
         for idx, img_path in enumerate(image_paths):
             if self.progress_callback:
-                progress = (idx + 1 / total_images) * 50
+                progress = ((idx + 1) / total_images) * 50
                 self.progress_callback(f"Preparing image {idx + 1}/{total_images}", progress)
 
             frame = self.prepare_frame(img_path, width, height)
@@ -159,7 +159,7 @@ class VideoExporter:
             if not xfade_name:
                 return self.run_ffmpeg_without_transitions(image_paths, output_path, display_time)
 
-            cmd = ['ffmpeg', '-y']
+            cmd = [self.get_ffmpeg_path(), '-y']
 
             for idx, img_path in enumerate(image_paths):
                 if idx < len(image_paths) - 1:
@@ -177,17 +177,13 @@ class VideoExporter:
                 '-c:v', 'libx264',
                 '-pix_fmt', 'yuv420p',
                 '-crf', '23',
+                '-progress', 'pipe:1',
+                '-nostats',
                 output_path
             ])
 
-            creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-            result = subprocess.run(cmd, capture_output=True, text=True, creationflags=creationflags)
-
-            if result.returncode == 0:
-                return True
-            else:
-                return False
-
+            total_duration = len(image_paths) * display_time
+            return self._run_ffmpeg_with_progress(cmd, total_duration)
         except FileNotFoundError:
             return False
         except Exception as e:
@@ -215,7 +211,7 @@ class VideoExporter:
     def run_ffmpeg_without_transitions(self, image_paths: List[Path], output_path: str, display_time: float) -> bool:
         """Run FFmpeg without transitions (concatenate images)."""
         try:
-            cmd = ['ffmpeg', '-y']
+            cmd = [self.get_ffmpeg_path(), '-y']
 
             for img_path in image_paths:
                 cmd.extend(['-loop', '1', '-t', str(display_time), '-i', str(img_path)])
@@ -229,16 +225,13 @@ class VideoExporter:
                 '-c:v', 'libx264',
                 '-pix_fmt', 'yuv420p',
                 '-crf', '23',
+                '-progress', 'pipe:1',
+                '-nostats',
                 output_path
             ])
 
-            result = subprocess.run(cmd, capture_output=True, text=True)
-
-            if result.returncode == 0:
-                return True
-            else:
-                return False
-
+            total_duration = len(image_paths) * display_time
+            return self._run_ffmpeg_with_progress(cmd, total_duration)
         except FileNotFoundError:
             return False
         except Exception as e:
@@ -251,3 +244,36 @@ class VideoExporter:
             shutil.rmtree(temp_dir)
         except Exception as e:
             pass
+
+    def _run_ffmpeg_with_progress(self, cmd: List[str], total_duration: float) -> bool:
+        """Run FFmpeg and report encoding progress from 50% to 100%."""
+        creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            bufsize=1,
+            creationflags=creationflags,
+        )
+
+        if proc.stdout:
+            for raw_line in proc.stdout:
+                line = raw_line.strip()
+                if line.startswith("out_time_us=") and total_duration > 0:
+                    value = line.split("=", 1)[1]
+                    try:
+                        encoded_seconds = int(value) / 1_000_000
+                    except ValueError:
+                        # FFmpeg sometimes prints "N/A" before the first frame finishes
+                        continue
+
+                    ratio = min(1.0, max(0.0, encoded_seconds / total_duration))
+                    if self.progress_callback:
+                        self.progress_callback("Rendering video...", 50 + ratio * 50)
+                elif line == "progress=end" and self.progress_callback:
+                    self.progress_callback("Rendering video...", 100)
+
+        proc.wait()
+        return proc.returncode == 0
