@@ -5,6 +5,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageChops
 from slideshow_constants import SlideshowConstants, ExportFormat, TransitionType, TransitionConstants
 import tempfile
 import os
+import sys
+import subprocess
+from helpers import resource_path
 
 class VideoExporter:
     """Handles video export functionality."""
@@ -19,6 +22,10 @@ class VideoExporter:
         self.transition_type = TransitionType.NONE
         self.transition_duration = TransitionConstants.DEFAULT_DURATION.value
         self.progress_callback = None
+
+    def get_ffmpeg_path() -> str:
+        bundled = resource_path("ffmpeg.exe")
+        return bundled if os.path.exists(bundled) else "ffmpeg"
 
     def set_export_format(self, fmt: ExportFormat):
         """Set the export video format."""
@@ -94,7 +101,7 @@ class VideoExporter:
 
         for idx, img_path in enumerate(image_paths):
             if self.progress_callback:
-                progress = (idx / total_images) * 50
+                progress = (idx + 1 / total_images) * 50
                 self.progress_callback(f"Preparing image {idx + 1}/{total_images}", progress)
 
             frame = self.prepare_frame(img_path, width, height)
@@ -102,7 +109,14 @@ class VideoExporter:
             frame.save(prepared_path)
             prepared_images.append(prepared_path)
 
+        if self.progress_callback:
+            self.progress_callback("Rendering video . . . ", 50)
+                
+
         success = self.run_ffmpeg_with_xfade(prepared_images, output_path, self.fps)
+
+        if success and self.progress_callback:
+            self.progress_callback("Complete!", 100)
 
         self.cleanup_temp_dir(temp_dir)
 
@@ -134,6 +148,7 @@ class VideoExporter:
 
     def run_ffmpeg_with_xfade(self, image_paths: List[Path], output_path: str, fps: int) -> bool:
         """Run FFmpeg with xfade filter for transitions."""
+        
         try:
             display_time = 1.0 / fps
 
@@ -165,7 +180,8 @@ class VideoExporter:
                 output_path
             ])
 
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+            result = subprocess.run(cmd, capture_output=True, text=True, creationflags=creationflags)
 
             if result.returncode == 0:
                 return True

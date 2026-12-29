@@ -18,8 +18,6 @@ from OpenGL.GL import glGetError
 PIL_AVAILABLE = True
 
 class TextConstants(Enum):
-    JSON_PATH = resource_path("Assets/font.json")
-    IMAGE_PATH = resource_path("Assets/font.png")
 
     """Text rendering configuration constants."""
     # Default font settings
