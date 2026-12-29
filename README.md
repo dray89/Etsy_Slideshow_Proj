@@ -1,12 +1,10 @@
-
-
-https://github.com/user-attachments/assets/dd36e42e-ece1-41c4-b27f-1a5155b85246
-
 # Art Slideshow Studio
 
 A desktop application for creating and exporting video slideshows from JPEG images. Perfect for showcasing digital art, tattoo designs, and other creative work.
 
 ## Demo
+
+https://github.com/user-attachments/assets/dd36e42e-ece1-41c4-b27f-1a5155b85246
 
 [Watch sample export (`me_slideshow.mp4`)](./me_slideshow.mp4)
 
