@@ -31,30 +31,37 @@ A desktop application for creating and exporting video slideshows from JPEG imag
   - **None** - Instant cut between images
   - **Fade** - Fade to background color, then fade in next image
   - **Crossfade** - Smooth blend between images
-  - **Slide** (Left/Right/Up/Down) - Next image slides in while old image stays
-  - **Push** (Left/Right/Up/Down) - Next image pushes old image off screen
-  - **Wipe** (Left/Right/Up/Down) - Hard edge reveal transition
-  - **Zoom In** - Next image zooms in from center
-  - **Zoom Out** - Current image zooms out revealing next
+  - **Slide** (Left/Right/Up/Down) - Next image slides in over the old image (`coverleft`/`coverright`/`coverup`/`coverdown`)
+  - **Push** (Left/Right/Up/Down) - Next image pushes old image off screen (`slideleft`/`slideright`/`slideup`/`slidedown`)
+  - **Wipe** (Left/Right/Up/Down) - Hard edge reveal transition (`wipeleft`/`wiperight`/`wipeup`/`wipedown`)
+  - **Zoom In** - Next image zooms in from center (`zoomin`)
+  - **Zoom Out** - Smooth fade fallback (FFmpeg's `xfade` filter has no built-in `zoomout` transition)
+- Real-time export and preview progress bar (`0%–50%` image preparation, `50%–100%` live FFmpeg encoding via `-progress pipe:1`)
 - Optional text overlay
 - Optional watermark image
 - Configurable background color
 - High-quality output with FFmpeg
 
+### User Interface
+- **3D Background-Cutout Buttons** - Main screen (`Choose Folder`, `Choose Files`, `Clear Selections`, `FPS`, `Preview`) and preview view (`Play`, `Pause`, `Replay`, `Return`, `Export`) buttons render as live background cutouts with drop shadows, extruded 3D lips, and bevel highlights (`draw_3d_bg_cutout_button()`).
+- **Press/Release Depression Feedback** - Clickable buttons visibly sink while held down and trigger on mouse release, canceling the click if you drag off the button.
+- **Easy Window Resizing** - `ViewConstants.WINDOW_HEIGHT` in `view_constants.py` acts as the single source of truth for window, card, and button cutout dimensions.
+
 ## Installation
 
 ### Requirements
 - Python 3.8+
-- FFmpeg (for video export)
+- FFmpeg (bundled as `ffmpeg.exe` for `.exe` builds, or on system `PATH` for development)
 
 ### Python Dependencies
 ```bash
-pip install pillow glfw pyopengl numpy opencv-python
+pip install -r requirements.txt
 ```
+(`opencv-python`, `pillow>=10.0.0`, `glfw>=2.6.0`, `pyopengl>=3.1.6`, `numpy>=1.24.0`, `PyGLM`)
 
 ### FFmpeg Installation
-- Windows: Download from https://ffmpeg.org/download.html
-- Add FFmpeg to your system PATH
+- Windows: Download a static build from https://ffmpeg.org/download.html
+- Add FFmpeg to your system `PATH` (or place a static `ffmpeg.exe` in the project root for PyInstaller builds)
 
 ## Usage
 
@@ -126,36 +133,56 @@ python app.py
 - Preview image sequences
 - Generate time-lapse style videos from static images
 
+## Building a Windows `.exe` (PyInstaller)
+
+The repository includes `Art Slideshow Studio.spec`, which creates a folder-based build (`dist\Art Slideshow Studio\Art Slideshow Studio.exe`) with:
+- Bundled `assets/` (including `assets/icon.ico` for the executable icon)
+- Bundled `ffmpeg.exe` from the project root (use a **static** Windows build with `libx264` so end users don't need FFmpeg DLLs on `PATH`)
+- Bundled `glfw3.dll` via `collect_dynamic_libs('glfw')` plus a conda `Library\bin` fallback
+
+```powershell
+conda activate etsy_proj
+pip install pyinstaller
+pyinstaller "Art Slideshow Studio.spec" --clean
+.\dist\Art Slideshow Studio\Art Slideshow Studio.exe
+```
+
 ## Project Structure
 
 ```
 etsy_proj/
-├── app.py                    # Main application entry point
-├── slideshow_view.py         # Main view with UI and controls
-├── image_loader.py           # Image loading and management
-├── video_exporter.py         # Video export functionality
-├── slideshow_constants.py    # Configuration constants
-├── view_constants.py         # UI layout constants
-├── gui.py                    # OpenGL window setup
-├── gl_wrapper.py             # OpenGL wrapper
-├── glfw_wrapper.py           # GLFW wrapper
-├── render_text.py            # Text rendering
-├── background.py             # Background rendering
-├── scrollbar.py              # Scrollbar widget
-├── icon.py                   # Window icon handling
-├── textbox.py                # Text input widget
-├── dropdown.py               # Dropdown widget
-├── menu.py                   # Menu system
-├── helpers.py                # Helper functions
-└── async_logger.py           # Logging system
+├── app.py                        # Main application entry point & mouse press/release routing
+├── Art Slideshow Studio.spec     # PyInstaller build configuration (assets, ffmpeg, glfw3.dll)
+├── slideshow_view.py             # Main view with 3D cutout controls and preview playback
+├── save_progress_view.py         # Export/preview progress bar overlay
+├── eula_view.py                  # End User License Agreement view
+├── view_manager.py               # Screen switching and shared background injection
+├── image_loader.py               # Image loading and management
+├── video_exporter.py             # FFmpeg xfade export & live progress parsing
+├── slideshow_constants.py        # Configuration constants
+├── view_constants.py             # Single source of truth for window/card layout constants
+├── gui.py                        # OpenGL window setup
+├── gl_wrapper.py                 # OpenGL wrapper
+├── glfw_wrapper.py               # GLFW wrapper
+├── render_text.py                # Text rendering (resets GL color state before drawing)
+├── background.py                 # Background rendering
+├── scrollbar.py                  # Scrollbar widget
+├── icon.py                       # Window icon handling (uses resource_path)
+├── textbox.py                    # Text input widget
+├── dropdown.py                   # Dropdown widget
+├── menu.py                       # Menu system
+├── helpers.py                    # Drawing helpers including 3D background-cutout buttons
+└── async_logger.py               # Logging system
 ```
 
 ## Technical Details
 
 - **Preview**: Generates temporary video using FFmpeg to show exact export output with transitions
-- **Video Export**: Uses FFmpeg's native xfade filter for transitions, ensuring consistent, high-quality output
-- **Transition Processing**: All 17 transitions are handled by FFmpeg, providing professional-quality effects
-- **Preview Playback**: Requires OpenCV (cv2) for video playback
+- **Video Export**: Uses FFmpeg's native `xfade` filter for transitions and `concat` for hard cuts (`TransitionType.NONE`), with `CREATE_NO_WINDOW` on Windows to prevent console flashes
+- **Live Progress**: Parses FFmpeg's `-progress pipe:1 -nostats` (`out_time_us`) via `subprocess.Popen` to smoothly drive the progress bar from `50%` to `100%` after image preparation (`0%–50%`)
+- **3D Button Cutouts**: `draw_bg_cutout_rect()` and `draw_3d_bg_cutout_button()` in `helpers.py` slice the live background texture and layer drop shadows, extruded lips, and bevel highlights that invert on press
+- **Resource Resolution**: `helpers.resource_path()` handles both dev mode and PyInstaller `_MEIPASS` bundles for assets, icons, and `ffmpeg.exe`
+- **Preview Playback**: Requires OpenCV (`cv2`) for video playback
 
 ## Future Enhancements
 
