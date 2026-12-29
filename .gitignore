@@ -10,3 +10,6 @@ __pycache__/
 # PyInstaller build artifacts
 build/
 dist/
+
+# Claude
+.claude/
