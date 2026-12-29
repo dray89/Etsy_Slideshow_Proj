@@ -308,6 +308,7 @@ class TextRenderer:
         gl.enable(TextConstants.cap_blend.value)
         gl.blend(TextConstants.sfactor.value, TextConstants.dfactor.value)
         gl.bind_texture(TextConstants.target.value, tex_id)
+        gl.color_4f(1.0, 1.0, 1.0, 1.0)
 
         draw_textured_rect(
               x_px,

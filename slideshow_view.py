@@ -9,7 +9,7 @@ from slideshow_constants import SlideshowConstants, ExportFormat, BackgroundMode
 from image_loader import ImageLoader
 from video_exporter import VideoExporter
 from view_constants import ViewConstants
-from helpers import draw_rect, draw_texture, draw_rect_outline, resource_path, calculate_text_width, draw_button_cutout
+from helpers import draw_rect, draw_texture, draw_rect_outline, resource_path, calculate_text_width, draw_button_cutout, draw_3d_bg_cutout_button
 from dropdown import Dropdown
 import numpy as np
 from PIL import Image as PILImage
@@ -68,8 +68,10 @@ class SupportTextures(Enum):
 class SlideshowView:
     """Main slideshow view with preview and controls."""
 
-    def __init__(self):
+    def __init__(self, background=None):
         """Initialize the slideshow view."""
+        self.background = background
+        self.pressed_btn = None
         self.text_renderer = TextRenderer()
         self.image_loader = ImageLoader()
         self.video_exporter = VideoExporter()
@@ -513,6 +515,7 @@ class SlideshowView:
     def draw_option_buttons(self):
         x = self.current_x
         y = self.default_y
+        depth = 4
 
         for key, value in self.options_textures.items():
             texture = value['texture']
@@ -530,9 +533,20 @@ class SlideshowView:
                 width = int(image.width * scale)
                 height = int(image.height * scale)
                 y = y + (v.get("h") - height) // 2
-     
-            draw_texture(texture, x, y, width, height)
+
+            is_pressed = (self.pressed_btn == key) if key == "PREVIEW" else False
+            if key in ("FPS", "PREVIEW") and self.background is not None:
+                draw_3d_bg_cutout_button(
+                    self.background,
+                    x, y, width, height,
+                    depth=depth,
+                    pressed=is_pressed,
+                )
+            else:
+                draw_texture(texture, x, y, width, height)
             self.set_button_coordinates(key, x, y, width, height)
+
+            press_offset = (depth - 1) if (self.background is not None and is_pressed) else 0
 
             if key == 'FPS':
                 text = f"FPS: {self.current_fps}"
@@ -555,8 +569,8 @@ class SlideshowView:
                 text_size = SlideshowConstants.SMALL_TEXT.value
                 self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
                 text_width = calculate_text_width(text, text_size, self.text_renderer.font)
-                text_x = x + (width - text_width) // 2
-                text_y = y + (height // 2) - (text_size // 2)
+                text_x = x + (width - text_width) // 2 + press_offset
+                text_y = y + (height // 2) - (text_size // 2) + press_offset
 
                 self.text_renderer.draw_text_over_image(
                     text=text,
@@ -575,6 +589,7 @@ class SlideshowView:
     def draw_preview_buttons(self):
         x = self.centered_video_controls_x
         y = self.default_y
+        depth = 4
         
         for key, value in self.preview_textures.items():
             texture = value['texture']
@@ -582,16 +597,27 @@ class SlideshowView:
             scale = SlideshowConstants.GENERAL_SCALE.value
             width = int(image.width * scale)
             height = int(image.height * scale)
-            draw_texture(texture, x, y, width, height)
+
+            is_pressed = (self.pressed_btn == key)
+            if self.background is not None:
+                draw_3d_bg_cutout_button(
+                    self.background,
+                    x, y, width, height,
+                    depth=depth,
+                    pressed=is_pressed,
+                )
+            else:
+                draw_texture(texture, x, y, width, height)
             self.set_button_coordinates(key, x, y, width, height)
 
+            press_offset = (depth - 1) if (self.background is not None and is_pressed) else 0
             text = key.replace('_', ' ').title()
             text_size = SlideshowConstants.SMALL_TEXT.value
             self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
             text_width = calculate_text_width(text, text_size, self.text_renderer.font)
 
-            text_x = x + (width - text_width) // 2
-            text_y = y + (height // 2) - (text_size // 2)
+            text_x = x + (width - text_width) // 2 + press_offset
+            text_y = y + (height // 2) - (text_size // 2) + press_offset
 
             self.text_renderer.draw_text_over_image(
                 text=text,
@@ -635,7 +661,7 @@ class SlideshowView:
         px, py = self.preview_coordinates
         w, h = self.preview_dimensions
         total_width = self.total_controls_width
-        return px + (w - total_width) // 2
+        return px + (w - total_width) // 2 + SlideshowConstants.CENTER_START_OFFSET.value
 
     @property
     def total_video_controls_width(self):
@@ -660,6 +686,7 @@ class SlideshowView:
     def draw_selection_buttons(self):
         x = self.centered_start_x
         y = self.default_y
+        depth = 4
 
         for key, value in self.selection_textures.items():
             texture = value['texture']
@@ -667,7 +694,15 @@ class SlideshowView:
             scale = SlideshowConstants.GENERAL_SCALE.value
             width = int(image.width * scale)
             height = int(image.height * scale)
-            draw_texture(texture, x, y, width, height)
+            if self.background is not None:
+                draw_3d_bg_cutout_button(
+                    self.background,
+                    x, y, width, height,
+                    depth=depth,
+                    pressed=(self.pressed_btn == key),
+                )
+            else:
+                draw_texture(texture, x, y, width, height)
             self.set_button_coordinates(key, x, y, width, height)
             x += width + SlideshowConstants.BUTTON_MARGIN.value
 
@@ -693,8 +728,9 @@ class SlideshowView:
                 text, text_size, self.text_renderer.font
             )
 
-            text_x = x + (width - text_width) // 2
-            text_y = y + (height // 2) - (text_size // 2)
+            press_offset = (depth - 1) if (self.background is not None and self.pressed_btn == key) else 0
+            text_x = x + (width - text_width) // 2 + press_offset
+            text_y = y + (height // 2) - (text_size // 2) + press_offset
 
             self.text_renderer.draw_text_over_image(
                 text=text,
@@ -893,35 +929,18 @@ class SlideshowView:
                 return "EULA"
 
         if self.is_previewing:
-            coords = self.button_coordinates.get(PreviewTextures.PLAY.name)
-            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
-                          coords['y'] <= y <= coords['y'] + coords['h']):
-                self.handle_play_click()
-                return
-
-            coords = self.button_coordinates.get(PreviewTextures.PAUSE.name)
-            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
-                          coords['y'] <= y <= coords['y'] + coords['h']):
-                self.handle_pause_click()
-                return
-
-            coords = self.button_coordinates.get(PreviewTextures.REPLAY.name)
-            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
-                          coords['y'] <= y <= coords['y'] + coords['h']):
-                self.handle_replay_click()
-                return
-
-            coords = self.button_coordinates.get(PreviewTextures.RETURN.name)
-            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
-                          coords['y'] <= y <= coords['y'] + coords['h']):
-                self.handle_return_click()
-                return
-
-            coords = self.button_coordinates.get(PreviewTextures.EXPORT.name)
-            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
-                          coords['y'] <= y <= coords['y'] + coords['h']):
-                self.export_video()
-                return
+            for btn_key in (
+                PreviewTextures.PLAY.name,
+                PreviewTextures.PAUSE.name,
+                PreviewTextures.REPLAY.name,
+                PreviewTextures.RETURN.name,
+                PreviewTextures.EXPORT.name,
+            ):
+                coords = self.button_coordinates.get(btn_key)
+                if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                              coords['y'] <= y <= coords['y'] + coords['h']):
+                    self.pressed_btn = btn_key
+                    return
             return
 
         if self.aspect_ratio_dropdown.handle_click(x, y):
@@ -954,19 +973,19 @@ class SlideshowView:
         coords = self.button_coordinates.get(SelectionTextures.ALL_FROM_FOLDER.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.load_folder()
+            self.pressed_btn = SelectionTextures.ALL_FROM_FOLDER.name
             return
 
         coords = self.button_coordinates.get(SelectionTextures.PICK_FILES.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.load_files()
+            self.pressed_btn = SelectionTextures.PICK_FILES.name
             return
 
         coords = self.button_coordinates.get(SelectionTextures.CLEAR_ALL.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.clear_all_images()
+            self.pressed_btn = SelectionTextures.CLEAR_ALL.name
             return
 
         coords = self.button_coordinates.get(OptionsTextures.MINUS.name)
@@ -984,8 +1003,40 @@ class SlideshowView:
         coords = self.button_coordinates.get(OptionsTextures.PREVIEW.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.generate_preview()
+            self.pressed_btn = OptionsTextures.PREVIEW.name
             return
+
+    def handle_mouse_release(self, x: int, y: int):
+        """Handle mouse release events so 3D buttons visibly depress before acting."""
+        if self.pressed_btn is None:
+            return
+
+        key = self.pressed_btn
+        self.pressed_btn = None
+
+        coords = self.button_coordinates.get(key)
+        if not coords or not (coords['x'] <= x <= coords['x'] + coords['w'] and
+                              coords['y'] <= y <= coords['y'] + coords['h']):
+            return
+
+        if key == SelectionTextures.ALL_FROM_FOLDER.name:
+            self.load_folder()
+        elif key == SelectionTextures.PICK_FILES.name:
+            self.load_files()
+        elif key == SelectionTextures.CLEAR_ALL.name:
+            self.clear_all_images()
+        elif key == OptionsTextures.PREVIEW.name:
+            self.generate_preview()
+        elif key == PreviewTextures.PLAY.name:
+            self.handle_play_click()
+        elif key == PreviewTextures.PAUSE.name:
+            self.handle_pause_click()
+        elif key == PreviewTextures.REPLAY.name:
+            self.handle_replay_click()
+        elif key == PreviewTextures.RETURN.name:
+            self.handle_return_click()
+        elif key == PreviewTextures.EXPORT.name:
+            self.export_video()
 
     def is_button_clicked(self, click_x: int, click_y: int, btn_x: int, btn_y: int) -> bool:
         """Check if button was clicked."""

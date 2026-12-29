@@ -14,8 +14,8 @@ class SaveProgressView:
 
     def draw(self):
         """Draw save progress overlay."""
-
-        text_color_255 = (255, 255, 255, 255)
+        msg_color = (60, 60, 60, 255)
+        percent_color = (255, 255, 255, 255)
 
         msg_y = ViewConstants.WINDOW_HEIGHT.value // 2 - 60
         msg_x = ViewConstants.WINDOW_WIDTH.value // 2 - 150
@@ -26,7 +26,7 @@ class SaveProgressView:
             y_px=msg_y,
             screen_w=ViewConstants.WINDOW_WIDTH.value,
             screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=text_color_255
+            color=msg_color
         )
 
         bar_width = 400
@@ -54,7 +54,7 @@ class SaveProgressView:
             y_px=percent_y,
             screen_w=ViewConstants.WINDOW_WIDTH.value,
             screen_h=ViewConstants.WINDOW_HEIGHT.value,
-            color=text_color_255
+            color=percent_color
         )
 
     def update_progress(self, message, progress):

@@ -208,6 +208,12 @@ class App:
                 # Reset scroll when switching views
                 self.scroll_offset = 0
                 self.max_scroll = 0
+        elif button == 0 and action == 0:  # Left button, release
+            x, y = glfw.get_cursor_pos(window)
+            adjusted_y = y + self.scroll_offset
+            current_view = self.view_manager.get_current_view()
+            if hasattr(current_view, "handle_mouse_release"):
+                current_view.handle_mouse_release(x, adjusted_y)
 
     def _on_mouse_move(self, window, xpos, ypos):
         """Handle mouse movement.

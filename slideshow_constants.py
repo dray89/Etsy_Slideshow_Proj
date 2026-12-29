@@ -77,6 +77,7 @@ class SlideshowConstants(Enum):
 
     IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.bmp']
     TITLE_X = ViewConstants.CARD_X.value + ViewConstants.TITLE_X_OFFSET.value
+    CENTER_START_OFFSET = 29
 
 
 class ExportFormat(Enum):

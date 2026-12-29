@@ -9,7 +9,7 @@ class ViewConstants(Enum):
 
     # Window dimensions (source of truth)
     WINDOW_WIDTH = 1300
-    WINDOW_HEIGHT = 700
+    WINDOW_HEIGHT = 800
     SIDEBAR_WIDTH = 0
 
     # Layout calculations

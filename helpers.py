@@ -161,6 +161,77 @@ def draw_rect(x: float, y: float, w: float, h: float, rgba: Tuple[float, float, 
     # Finish drawing
     gl.end()
 
+
+def draw_bg_cutout_rect(background, x: float, y: float, w: float, h: float):
+    """Draw a rectangle showing the matching slice of the live background texture."""
+    screen_w = ViewConstants.WINDOW_WIDTH.value
+    screen_h = ViewConstants.WINDOW_HEIGHT.value
+
+    u0 = x / screen_w
+    u1 = (x + w) / screen_w
+    v0 = y / screen_h
+    v1 = (y + h) / screen_h
+
+    gl.enable(cap=GLConstants.TEXTURE_2D)
+    gl.bind_texture(target=GLConstants.TEXTURE_2D, texture=background.texture_id)
+    gl.color_4f(1.0, 1.0, 1.0, 1.0)
+
+    draw_textured_rect(
+        x, y, w, h,
+        ((u0, v0), (u1, v0), (u1, v1), (u0, v1))
+    )
+
+    gl.disable(cap=GLConstants.TEXTURE_2D)
+
+
+def draw_3d_bg_cutout_button(
+    background,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    depth: int = 4,
+    pressed: bool = False,
+):
+    """Draw a background-cutout button with drop shadow, extruded lip, and bevels."""
+    press_offset = (depth - 1) if pressed else 0
+    fx = x + press_offset
+    fy = y + press_offset
+
+    gl.enable(cap=GLConstants.BLEND)
+    gl.blend(
+        sfactor=GLConstants.SRC_ALPHA,
+        dfactor=GLConstants.ONE_MINUS_SRC_ALPHA,
+    )
+
+    if not pressed:
+        # Soft drop shadow + solid-looking 3D bottom/right thickness lip
+        draw_rect(x + depth + 2, y + depth + 2, w, h, (0.0, 0.0, 0.0, 0.14))
+        draw_rect(x + depth, y + depth, w, h, (0.0, 0.0, 0.0, 0.35))
+
+    gl.disable(cap=GLConstants.BLEND)
+
+    # Textured cutout face
+    draw_bg_cutout_rect(background, fx, fy, w, h)
+
+    # Bevel highlights (flip light/dark when pressed so it looks inset)
+    gl.enable(cap=GLConstants.BLEND)
+    gl.blend(
+        sfactor=GLConstants.SRC_ALPHA,
+        dfactor=GLConstants.ONE_MINUS_SRC_ALPHA,
+    )
+
+    bevel = 2
+    top_color = (0.0, 0.0, 0.0, 0.35) if pressed else (1.0, 1.0, 1.0, 0.38)
+    bot_color = (1.0, 1.0, 1.0, 0.25) if pressed else (0.0, 0.0, 0.0, 0.38)
+
+    draw_rect(fx, fy, w, bevel, top_color)
+    draw_rect(fx, fy, bevel, h, top_color)
+    draw_rect(fx, fy + h - bevel, w, bevel, bot_color)
+    draw_rect(fx + w - bevel, fy, bevel, h, bot_color)
+
+    gl.disable(cap=GLConstants.BLEND)
+
 def draw_textured_rect(x: float, y: float, w: float, h: float,
                        tex_coords: Tuple[Tuple[float, float], Tuple[float, float],
                                         Tuple[float, float], Tuple[float, float]]):
