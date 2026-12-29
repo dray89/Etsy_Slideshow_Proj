@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 from typing import List, Optional
-from PIL import Image
+from PIL import Image, ImageOps
 import random
 from slideshow_constants import SlideshowConstants
 import gl_wrapper as gl
@@ -122,6 +122,7 @@ class ImageLoader:
 
         try:
             img = Image.open(current_path)
+            img = ImageOps.exif_transpose(img)
             img = img.convert('RGBA')
 
             texture_id = gl.gen_texture()

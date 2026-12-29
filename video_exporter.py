@@ -1,7 +1,7 @@
 import subprocess
 from pathlib import Path
 from typing import List, Optional, Tuple
-from PIL import Image
+from PIL import Image, ImageOps
 from slideshow_constants import SlideshowConstants, ExportFormat, TransitionType, TransitionConstants
 import tempfile
 import os
@@ -124,7 +124,8 @@ class VideoExporter:
 
     def prepare_frame(self, img_path: Path, target_width: int, target_height: int) -> Image.Image:
         """Prepare a single frame with resizing, letterboxing, text, and watermark."""
-        img = Image.open(img_path).convert('RGBA')
+        img = Image.open(img_path)
+        img = ImageOps.exif_transpose(img).convert('RGBA')
 
         aspect_ratio = img.width / img.height
         target_ratio = target_width / target_height

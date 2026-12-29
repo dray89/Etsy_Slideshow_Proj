@@ -14,7 +14,7 @@ from dropdown import Dropdown
 import numpy as np
 from PIL import Image as PILImage
 from save_progress_view import SaveProgressView
-from PIL import Image
+from PIL import Image, ImageOps
 import cv2
 import tempfile
 import threading
@@ -273,6 +273,7 @@ class SlideshowView:
 
 
         img = Image.open(current_path)
+        img = ImageOps.exif_transpose(img)
         img_width, img_height = img.size
 
         # Add padding to ensure image doesn't touch edges
@@ -991,13 +992,13 @@ class SlideshowView:
         coords = self.button_coordinates.get(OptionsTextures.MINUS.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.adjust_fps(-1)
+            self.adjust_fps(-0.5)
             return
 
         coords = self.button_coordinates.get(OptionsTextures.PLUS.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.adjust_fps(1)
+            self.adjust_fps(0.5)
             return
 
         coords = self.button_coordinates.get(OptionsTextures.PREVIEW.name)
@@ -1197,10 +1198,11 @@ class SlideshowView:
 
         self.show_progress = False
 
-    def adjust_fps(self, delta: int):#good
-        """Adjust FPS value."""
-        self.current_fps += delta
-        self.current_fps = max(SlideshowConstants.MIN_FPS.value, min(SlideshowConstants.MAX_FPS.value, self.current_fps))
+    def adjust_fps(self, delta: float):
+        """Adjust FPS value cleanly and clamp to configured bounds."""
+        new_fps = round(self.current_fps + delta, 1)
+        new_fps = max(SlideshowConstants.MIN_FPS.value, min(SlideshowConstants.MAX_FPS.value, new_fps))
+        self.current_fps = int(new_fps) if float(new_fps).is_integer() else new_fps
 
     def clear_all_images(self):#good
         """Clear all loaded images."""
