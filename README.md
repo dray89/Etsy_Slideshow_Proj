@@ -2,6 +2,10 @@
 
 A desktop application for creating and exporting video slideshows from JPEG images. Perfect for showcasing digital art, tattoo designs, and other creative work.
 
+## Demo
+
+[Watch sample export (`me_slideshow.mp4`)](./me_slideshow.mp4)
+
 ## Features
 
 ### Image Management
