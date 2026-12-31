@@ -6,7 +6,7 @@ A desktop application for creating and exporting video slideshows from JPEG imag
 
 https://github.com/user-attachments/assets/dd36e42e-ece1-41c4-b27f-1a5155b85246
 
-[Watch sample export (`me_slideshow.mp4`)](./me_slideshow.mp4)
+<img width="1297" height="835" alt="Screenshot 2026-12-31 073352" src="https://github.com/user-attachments/assets/10e57bb2-77a1-423c-9a11-eae340effb88" />
 
 ## Features
 
