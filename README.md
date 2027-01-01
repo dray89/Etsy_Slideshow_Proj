@@ -5,6 +5,7 @@ A desktop application for creating and exporting video slideshows from JPEG, PNG
 ## Demo
 
 https://github.com/user-attachments/assets/dd36e42e-ece1-41c4-b27f-1a5155b85246
+
 <img width="1297" height="832" alt="Screenshot 2027-01-01 081937" src="https://github.com/user-attachments/assets/e6663803-a8db-43fd-8ff1-9ad4495d449b" />
 <img width="1297" height="835" alt="Screenshot 2026-12-31 073352" src="https://github.com/user-attachments/assets/10e57bb2-77a1-423c-9a11-eae340effb88" />
 <img width="1297" height="836" alt="Screenshot 2027-01-01 082037" src="https://github.com/user-attachments/assets/64733478-80e4-47e4-886c-315f8ce2f4bb" />
