@@ -1,6 +1,6 @@
 # Art Slideshow Studio
 
-A desktop application for creating and exporting video slideshows from JPEG images. Perfect for showcasing digital art, tattoo designs, and other creative work.
+A desktop application for creating and exporting video slideshows from JPEG, PNG, and BMP images. Perfect for showcasing digital art, tattoo designs, and other creative work.
 
 ## Demo
 
@@ -23,16 +23,20 @@ https://github.com/user-attachments/assets/dd36e42e-ece1-41c4-b27f-1a5155b85246
 - Loop mode for continuous playback
 
 ### Slideshow Preview
-- Adjustable playback speed (1-30 FPS)
+- Adjustable playback speed (0.5-30 FPS)
 - Real-time preview with adjustable frame rate
 - White or black background toggle
 - Automatic image scaling and letterboxing
 
 ### Video Export
 - Export to MP4 format
-- Two aspect ratio options:
+- Six aspect ratio options:
   - 1:1 (1080x1080) - Square format
-  - 9:16 (1080x1920) - Vertical format
+  - 16:9 (1920x1080) - Widescreen format
+  - 4:3 (1440x1080) - Standard format
+  - 4:5 (1080x1350) - Portrait format
+  - 2:3 (1080x1620) - Vertical format
+  - 9:16 (1080x1920) - Vertical / short-form format
 - Transition effects between images (17 total):
   - **None** - Instant cut between images
   - **Fade** - Fade to background color, then fade in next image
@@ -119,9 +123,10 @@ python app.py
    - Click "Clear All" if you want to start over
 
 2. **Configure your slideshow:**
-   - Adjust FPS to desired speed (1-30) using +/- buttons or keyboard shortcuts
+   - Adjust FPS to desired speed (0.5-30) using +/- buttons or keyboard shortcuts
    - Toggle background color (White/Black) if needed
-   - Select transition effect from dropdown (None, Fade, Crossfade, or Slide variations)
+   - Select an aspect ratio (1:1, 16:9, 4:3, 4:5, 2:3, or 9:16)
+   - Select transition effect from dropdown (None, Fade, Crossfade, Slide/Push/Wipe directions, or Zoom In/Out)
    - Click Preview to generate temporary video and see exact export output with transitions
 
 3. **Export:**
