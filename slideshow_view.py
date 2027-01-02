@@ -9,7 +9,7 @@ from slideshow_constants import SlideshowConstants, ExportFormat, BackgroundMode
 from image_loader import ImageLoader
 from video_exporter import VideoExporter
 from view_constants import ViewConstants
-from helpers import draw_rect, draw_texture, draw_rect_outline, resource_path, calculate_text_width, draw_button_cutout, draw_3d_bg_cutout_button
+from helpers import draw_rect, draw_texture, draw_rect_outline, resource_path, calculate_text_width, draw_button_cutout, draw_3d_bg_cutout_button, draw_3d_bg_cutout_arrow, draw_3d_bg_cutout_symbol
 from dropdown import Dropdown
 import numpy as np
 from PIL import Image as PILImage
@@ -30,14 +30,17 @@ class SelectionButtons(Enum):
     LOOP = 'loop'
     FPS_MINUS = 'fps_minus'
     FPS_PLUS = 'fps_plus'
+    FPS = 'fps'
     PREVIEW = 'preview'
+    REORDER_PHOTOS = 'reorder_photos'
+    CONTACT_SUPPORT = 'contact_support'
 
-class PreviewTextures(Enum):
-    PLAY = 'assets/play.png'
-    PAUSE = 'assets/pause.png'
-    REPLAY = 'assets/replay.png'
-    RETURN = 'assets/return.png'
-    EXPORT = 'assets/export.png'
+class PreviewButtons(Enum):
+    PLAY = 'play'
+    PAUSE = 'pause'
+    REPLAY = 'replay'
+    RETURN = 'return'
+    EXPORT = 'export'
 
 class Dropdowns(Enum):
     TRANSITION_DROPDOWN = "TRANSITION_DROPDOWN"
@@ -46,23 +49,9 @@ class Dropdowns(Enum):
 class PlaceholderTextures(Enum):
     PLACEHOLDER_TEXT = 'assets/no_images_loaded.png'
 
-class ArrowTextures(Enum):
-    LEFT_ARROW = 'assets/left_arrow.png'
-    RIGHT_ARROW = 'assets/right_arrow.png'
-
-class SelectionTextures(Enum):
-    ALL_FROM_FOLDER = 'assets/button.png'
-    PICK_FILES = 'assets/button2.png'
-    CLEAR_ALL = 'assets/button3.png'
-
-class OptionsTextures(Enum):
-    MINUS = 'assets/minus_sign.png'
-    FPS = 'assets/fps.png'
-    PLUS = 'assets/plus_sign.png'
-    PREVIEW = 'assets/button.png'
-
-class SupportTextures(Enum):
-    CONTACT_SUPPORT = 'assets/contact_support.png'
+class ArrowButtons(Enum):
+    LEFT_ARROW = 'left'
+    RIGHT_ARROW = 'right'
 
 
 class SlideshowView:
@@ -100,12 +89,7 @@ class SlideshowView:
         self.last_video_frame_time = time.time()
 
         self.text_color_255 = tuple(int(c * 255) for c in SlideshowConstants.TEXT_COLOR.value)
-        self.selection_textures = self.load_textures(SelectionTextures)
         self.placeholder_textures = self.load_textures(PlaceholderTextures)
-        self.arrow_textures = self.load_textures(ArrowTextures)
-        self.options_textures = self.load_textures(OptionsTextures)
-        self.preview_textures = self.load_textures(PreviewTextures)
-        self.support_textures = self.load_textures(SupportTextures)
         self.button_coordinates = {}
 
     def set_button_coordinates(self, key, x, y, w, h):
@@ -206,6 +190,7 @@ class SlideshowView:
 
             if self.image_loader.get_image_count() > 0:
                 self.draw_arrow_buttons()
+                self.draw_reorder_button()
 
             self.draw_info_text()
             self.draw_image_counter(SlideshowConstants.SMALL_TEXT.value)
@@ -513,126 +498,113 @@ class SlideshowView:
         self.draw_option_buttons()
 
 
+    def _draw_cutout_button(self, key: str, label: str, x: float, y: float, width: int, height: int, depth: int = 4, interactive: bool = True):
+        """Draw a 3D background-cutout button with centered white label text."""
+        is_pressed = interactive and (self.pressed_btn == key)
+        draw_3d_bg_cutout_button(
+            self.background,
+            x, y, width, height,
+            depth=depth,
+            pressed=is_pressed,
+        )
+        self.set_button_coordinates(key, x, y, width, height)
+
+        text_size = SlideshowConstants.SMALL_TEXT.value
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
+        text_width = calculate_text_width(label, text_size, self.text_renderer.font)
+
+        press_offset = (depth - 1) if is_pressed else 0
+        text_x = x + (width - text_width) // 2 + press_offset
+        text_y = y + (height // 2) - (text_size // 2) + press_offset
+
+        self.text_renderer.draw_text_over_image(
+            text=label,
+            x_px=text_x,
+            y_px=text_y,
+            screen_w=ViewConstants.WINDOW_WIDTH.value,
+            screen_h=ViewConstants.WINDOW_HEIGHT.value,
+            color=(255, 255, 255),
+        )
+
+    def draw_reorder_button(self):
+        """Draw the 'Reorder photos' 3D cutout button just outside the lower-right corner of the preview area."""
+        text = "Reorder photos"
+        text_size = SlideshowConstants.SMALL_TEXT.value
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
+        text_width = calculate_text_width(text, text_size, self.text_renderer.font)
+
+        width = max(SlideshowConstants.CUTOUT_BUTTON_WIDTH.value, text_width + 24)
+        height = SlideshowConstants.CUTOUT_BUTTON_HEIGHT.value
+
+        px, py = self.preview_coordinates
+        pw, ph = self.preview_dimensions
+        gap = 17
+
+        # Just outside the right edge, bottom-aligned with the preview area (above the FPS/control row)
+        x = px + pw + gap
+        y = py + ph - height
+
+        self._draw_cutout_button(SelectionButtons.REORDER_PHOTOS.name, text, x, y, width, height)
+
     def draw_option_buttons(self):
         x = self.current_x
         y = self.default_y
-        depth = 4
+        btn_h = SlideshowConstants.CUTOUT_BUTTON_HEIGHT.value
+        btn_w = SlideshowConstants.CUTOUT_BUTTON_WIDTH.value
+        fps_w = SlideshowConstants.FPS_BUTTON_WIDTH.value
+        margin = SlideshowConstants.BUTTON_MARGIN.value
+        sym_size = SlideshowConstants.FPS_SYMBOL_SIZE.value
+        sym_y = y + (btn_h - sym_size) // 2
 
-        for key, value in self.options_textures.items():
-            texture = value['texture']
-            image = value['image']
-            k, v = next(iter(self.button_coordinates.items()))
-            if key == "PREVIEW":
-                scale = SlideshowConstants.GENERAL_SCALE.value
-                width = int(image.width * scale)
-                height = int(image.height * scale)
-            elif key == "FPS":
-                width = v.get("h") + 15
-                height = v.get("h")
-            else:
-                scale = SlideshowConstants.FPS_SCALE.value
-                width = int(image.width * scale)
-                height = int(image.height * scale)
-                y = y + (v.get("h") - height) // 2
+        # Minus cutout symbol
+        draw_3d_bg_cutout_symbol(
+            self.background,
+            x, sym_y, sym_size,
+            symbol="minus",
+            depth=4,
+            pressed=(self.pressed_btn == SelectionButtons.FPS_MINUS.name),
+        )
+        self.set_button_coordinates(SelectionButtons.FPS_MINUS.name, x, sym_y, sym_size, sym_size)
+        x += sym_size + margin
 
-            is_pressed = (self.pressed_btn == key) if key == "PREVIEW" else False
-            if key in ("FPS", "PREVIEW") and self.background is not None:
-                draw_3d_bg_cutout_button(
-                    self.background,
-                    x, y, width, height,
-                    depth=depth,
-                    pressed=is_pressed,
-                )
-            else:
-                draw_texture(texture, x, y, width, height)
-            self.set_button_coordinates(key, x, y, width, height)
+        # FPS cutout readout (non-interactive)
+        self._draw_cutout_button(
+            SelectionButtons.FPS.name,
+            f"FPS: {self.current_fps}",
+            x, y, fps_w, btn_h,
+            interactive=False,
+        )
+        x += fps_w + margin
 
-            press_offset = (depth - 1) if (self.background is not None and is_pressed) else 0
+        # Plus cutout symbol
+        draw_3d_bg_cutout_symbol(
+            self.background,
+            x, sym_y, sym_size,
+            symbol="plus",
+            depth=4,
+            pressed=(self.pressed_btn == SelectionButtons.FPS_PLUS.name),
+        )
+        self.set_button_coordinates(SelectionButtons.FPS_PLUS.name, x, sym_y, sym_size, sym_size)
+        x += sym_size + margin
 
-            if key == 'FPS':
-                text = f"FPS: {self.current_fps}"
-                text_size = SlideshowConstants.SMALL_TEXT.value
-                self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
-                text_width = calculate_text_width(text, text_size, self.text_renderer.font)
-                text_x = x + (width - text_width) // 2
-                text_y = y + (height // 2) - (text_size // 2)
-                self.text_renderer.draw_text_over_image(
-                    text=text,
-                    x_px=text_x,
-                    y_px=text_y,
-                    screen_w=ViewConstants.WINDOW_WIDTH.value,
-                    screen_h=ViewConstants.WINDOW_HEIGHT.value,
-                    color=(255,255,255)
-                )
-
-            elif key == 'PREVIEW':
-                text = "Preview"
-                text_size = SlideshowConstants.SMALL_TEXT.value
-                self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
-                text_width = calculate_text_width(text, text_size, self.text_renderer.font)
-                text_x = x + (width - text_width) // 2 + press_offset
-                text_y = y + (height // 2) - (text_size // 2) + press_offset
-
-                self.text_renderer.draw_text_over_image(
-                    text=text,
-                    x_px=text_x,
-                    y_px=text_y,
-                    screen_w=ViewConstants.WINDOW_WIDTH.value,
-                    screen_h=ViewConstants.WINDOW_HEIGHT.value,
-                    color=(255, 255, 255)
-                )
-            
-            x += width + SlideshowConstants.BUTTON_MARGIN.value
-            y = self.default_y
+        # Preview cutout button
+        self._draw_cutout_button(SelectionButtons.PREVIEW.name, "Preview", x, y, btn_w, btn_h)
+        x += btn_w + margin
 
         self.current_x = x
 
     def draw_preview_buttons(self):
         x = self.centered_video_controls_x
         y = self.default_y
-        depth = 4
-        
-        for key, value in self.preview_textures.items():
-            texture = value['texture']
-            image = value['image']
-            scale = SlideshowConstants.GENERAL_SCALE.value
-            width = int(image.width * scale)
-            height = int(image.height * scale)
+        w = SlideshowConstants.CUTOUT_BUTTON_WIDTH.value
+        h = SlideshowConstants.CUTOUT_BUTTON_HEIGHT.value
 
-            is_pressed = (self.pressed_btn == key)
-            if self.background is not None:
-                draw_3d_bg_cutout_button(
-                    self.background,
-                    x, y, width, height,
-                    depth=depth,
-                    pressed=is_pressed,
-                )
-            else:
-                draw_texture(texture, x, y, width, height)
-            self.set_button_coordinates(key, x, y, width, height)
-
-            press_offset = (depth - 1) if (self.background is not None and is_pressed) else 0
-            text = key.replace('_', ' ').title()
-            text_size = SlideshowConstants.SMALL_TEXT.value
-            self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
-            text_width = calculate_text_width(text, text_size, self.text_renderer.font)
-
-            text_x = x + (width - text_width) // 2 + press_offset
-            text_y = y + (height // 2) - (text_size // 2) + press_offset
-
-            self.text_renderer.draw_text_over_image(
-                text=text,
-                x_px=text_x,
-                y_px=text_y,
-                screen_w=ViewConstants.WINDOW_WIDTH.value,
-                screen_h=ViewConstants.WINDOW_HEIGHT.value,
-                color=(255, 255, 255)
-            )
-
-            x += width + SlideshowConstants.BUTTON_MARGIN.value
+        for btn in PreviewButtons:
+            label = btn.name.replace('_', ' ').title()
+            self._draw_cutout_button(btn.name, label, x, y, w, h)
+            x += w + SlideshowConstants.BUTTON_MARGIN.value
 
         self.current_x = x
-
 
     @property
     def default_y(self):
@@ -641,20 +613,18 @@ class SlideshowView:
     @property
     def total_controls_width(self):
         """Calculate total width of all controls."""
-        total = 0
-        scale = SlideshowConstants.GENERAL_SCALE.value
+        btn_w = SlideshowConstants.CUTOUT_BUTTON_WIDTH.value
+        fps_w = SlideshowConstants.FPS_BUTTON_WIDTH.value
         margin = SlideshowConstants.BUTTON_MARGIN.value
+        sym_size = SlideshowConstants.FPS_SYMBOL_SIZE.value
 
-        for value in self.selection_textures.values():
-            total += int(value['image'].width * scale) + margin
-
-        total += 150 + margin
-        total += 150 + margin
-
-        for value in self.options_textures.values():
-            total += int(value['image'].width * scale) + margin
-
-        return total - margin
+        total = 3 * (btn_w + margin)          # Choose Folder, Choose Files, Clear Selections
+        total += 2 * (150 + margin)           # Transition & Aspect Ratio dropdowns
+        total += sym_size + margin            # Minus cutout
+        total += fps_w + margin               # FPS readout
+        total += sym_size + margin            # Plus cutout
+        total += btn_w                        # Preview
+        return total
 
     @property
     def centered_start_x(self):
@@ -667,14 +637,10 @@ class SlideshowView:
     @property
     def total_video_controls_width(self):
         """Calculate total width of video controls."""
-        total = 0
-        scale = SlideshowConstants.GENERAL_SCALE.value
+        btn_w = SlideshowConstants.CUTOUT_BUTTON_WIDTH.value
         margin = SlideshowConstants.BUTTON_MARGIN.value
-
-        for value in self.preview_textures.values():
-            total += int(value['image'].width * scale) + margin
-
-        return total - margin
+        count = len(PreviewButtons)
+        return count * btn_w + (count - 1) * margin
 
     @property
     def centered_video_controls_x(self):
@@ -687,95 +653,60 @@ class SlideshowView:
     def draw_selection_buttons(self):
         x = self.centered_start_x
         y = self.default_y
-        depth = 4
-
-        for key, value in self.selection_textures.items():
-            texture = value['texture']
-            image = value['image']
-            scale = SlideshowConstants.GENERAL_SCALE.value
-            width = int(image.width * scale)
-            height = int(image.height * scale)
-            if self.background is not None:
-                draw_3d_bg_cutout_button(
-                    self.background,
-                    x, y, width, height,
-                    depth=depth,
-                    pressed=(self.pressed_btn == key),
-                )
-            else:
-                draw_texture(texture, x, y, width, height)
-            self.set_button_coordinates(key, x, y, width, height)
-            x += width + SlideshowConstants.BUTTON_MARGIN.value
-
-        self.current_x = x
+        w = SlideshowConstants.CUTOUT_BUTTON_WIDTH.value
+        h = SlideshowConstants.CUTOUT_BUTTON_HEIGHT.value
 
         labels = {
-            'ALL_FROM_FOLDER': "Choose Folder",
-            'PICK_FILES': "Choose Files",
-            'CLEAR_ALL': "Clear Selections"
+            SelectionButtons.ALL_FROM_FOLDER.name: "Choose Folder",
+            SelectionButtons.PICK_FILES.name: "Choose Files",
+            SelectionButtons.CLEAR_ALL.name: "Clear Selections",
         }
 
         for key, text in labels.items():
-            coords = self.button_coordinates[key]
-            x = coords['x']
-            y = coords['y']
-            width = coords['w']
-            height = coords['h']
+            self._draw_cutout_button(key, text, x, y, w, h)
+            x += w + SlideshowConstants.BUTTON_MARGIN.value
 
-            text_size = SlideshowConstants.SMALL_TEXT.value
-            self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
-
-            text_width = calculate_text_width(
-                text, text_size, self.text_renderer.font
-            )
-
-            press_offset = (depth - 1) if (self.background is not None and self.pressed_btn == key) else 0
-            text_x = x + (width - text_width) // 2 + press_offset
-            text_y = y + (height // 2) - (text_size // 2) + press_offset
-
-            self.text_renderer.draw_text_over_image(
-                text=text,
-                x_px=text_x,
-                y_px=text_y,
-                screen_w=ViewConstants.WINDOW_WIDTH.value,
-                screen_h=ViewConstants.WINDOW_HEIGHT.value,
-                color=(255, 255, 255)
-            )
+        self.current_x = x
 
  
         
 
     def draw_arrow_buttons(self):
-        scale = SlideshowConstants.ARROW_IMAGE_SCALE.value
-        x, y = self.preview_coordinates
-        x -= 100
+        px, py = self.preview_coordinates
         w, h = self.preview_dimensions
-        y = (y + h)//2
-        arrow_image_x_offset = (w + 17) 
-        for key, value in self.arrow_textures.items():
-            texture = value['texture']
-            image = value['image']
-            width = int(image.width * scale)
-            height = int(image.height * scale)
-            draw_texture(texture, x, y, width, height)
-            self.set_button_coordinates(key, x, y, width, height) 
-            x += width + arrow_image_x_offset
+        btn_w = SlideshowConstants.ARROW_BUTTON_WIDTH.value
+        btn_h = SlideshowConstants.ARROW_BUTTON_HEIGHT.value
+        gap = 17
+        y = py + (h - btn_h) // 2
+        x = px - btn_w - gap
+
+        for btn in ArrowButtons:
+            draw_3d_bg_cutout_arrow(
+                self.background,
+                x, y, btn_w, btn_h,
+                direction=btn.value,
+                depth=4,
+                pressed=(self.pressed_btn == btn.name),
+            )
+            self.set_button_coordinates(btn.name, x, y, btn_w, btn_h)
+            x += btn_w + w + (gap * 2)
 
         self.current_x = x
 
     def draw_contact_support(self):
-        """Draw contact support button in lower left."""
-        texture = self.support_textures[SupportTextures.CONTACT_SUPPORT.name]['texture']
-        image = self.support_textures[SupportTextures.CONTACT_SUPPORT.name]['image']
-        scale = SlideshowConstants.GENERAL_SCALE.value
-        width = int(image.width * scale)
-        height = int(image.height * scale)
+        """Draw contact support 3D cutout button in lower left."""
+        text = "Contact Support"
+        text_size = SlideshowConstants.SMALL_TEXT.value
+        self.text_renderer.get_font(ViewConstants.FONT_TYPE.value, text_size)
+        text_width = calculate_text_width(text, text_size, self.text_renderer.font)
+
+        width = max(SlideshowConstants.CUTOUT_BUTTON_WIDTH.value, text_width + 24)
+        height = SlideshowConstants.CUTOUT_BUTTON_HEIGHT.value
 
         x = ViewConstants.CARD_X.value + 20
         y = ViewConstants.CARD_Y.value + ViewConstants.CARD_HEIGHT.value - height - 20
 
-        draw_texture(texture, x, y, width, height)
-        self.set_button_coordinates(SupportTextures.CONTACT_SUPPORT.name, x, y, width, height)
+        self._draw_cutout_button(SelectionButtons.CONTACT_SUPPORT.name, text, x, y, width, height)
 
     def draw_eula_link(self):
         """Draw EULA link text in lower right."""
@@ -918,10 +849,10 @@ class SlideshowView:
 
     def handle_click(self, x: int, y: int):
         """Handle mouse click events."""
-        coords = self.button_coordinates.get(SupportTextures.CONTACT_SUPPORT.name)
+        coords = self.button_coordinates.get(SelectionButtons.CONTACT_SUPPORT.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.open_support_email()
+            self.pressed_btn = SelectionButtons.CONTACT_SUPPORT.name
             return
 
         if hasattr(self, 'eula_link_x'):
@@ -930,17 +861,11 @@ class SlideshowView:
                 return "EULA"
 
         if self.is_previewing:
-            for btn_key in (
-                PreviewTextures.PLAY.name,
-                PreviewTextures.PAUSE.name,
-                PreviewTextures.REPLAY.name,
-                PreviewTextures.RETURN.name,
-                PreviewTextures.EXPORT.name,
-            ):
-                coords = self.button_coordinates.get(btn_key)
+            for btn in PreviewButtons:
+                coords = self.button_coordinates.get(btn.name)
                 if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                               coords['y'] <= y <= coords['y'] + coords['h']):
-                    self.pressed_btn = btn_key
+                    self.pressed_btn = btn.name
                     return
             return
 
@@ -965,46 +890,53 @@ class SlideshowView:
 
         arrow_click = self.check_arrow_click(x, y)
         if arrow_click == 'left':
-            self.image_loader.previous_image()
+            self.pressed_btn = ArrowButtons.LEFT_ARROW.name
             return
         elif arrow_click == 'right':
-            self.image_loader.next_image()
+            self.pressed_btn = ArrowButtons.RIGHT_ARROW.name
             return
 
-        coords = self.button_coordinates.get(SelectionTextures.ALL_FROM_FOLDER.name)
+        if self.image_loader.get_image_count() > 0:
+            coords = self.button_coordinates.get(SelectionButtons.REORDER_PHOTOS.name)
+            if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
+                          coords['y'] <= y <= coords['y'] + coords['h']):
+                self.pressed_btn = SelectionButtons.REORDER_PHOTOS.name
+                return
+
+        coords = self.button_coordinates.get(SelectionButtons.ALL_FROM_FOLDER.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.pressed_btn = SelectionTextures.ALL_FROM_FOLDER.name
+            self.pressed_btn = SelectionButtons.ALL_FROM_FOLDER.name
             return
 
-        coords = self.button_coordinates.get(SelectionTextures.PICK_FILES.name)
+        coords = self.button_coordinates.get(SelectionButtons.PICK_FILES.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.pressed_btn = SelectionTextures.PICK_FILES.name
+            self.pressed_btn = SelectionButtons.PICK_FILES.name
             return
 
-        coords = self.button_coordinates.get(SelectionTextures.CLEAR_ALL.name)
+        coords = self.button_coordinates.get(SelectionButtons.CLEAR_ALL.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.pressed_btn = SelectionTextures.CLEAR_ALL.name
+            self.pressed_btn = SelectionButtons.CLEAR_ALL.name
             return
 
-        coords = self.button_coordinates.get(OptionsTextures.MINUS.name)
+        coords = self.button_coordinates.get(SelectionButtons.FPS_MINUS.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.adjust_fps(-0.5)
+            self.pressed_btn = SelectionButtons.FPS_MINUS.name
             return
 
-        coords = self.button_coordinates.get(OptionsTextures.PLUS.name)
+        coords = self.button_coordinates.get(SelectionButtons.FPS_PLUS.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.adjust_fps(0.5)
+            self.pressed_btn = SelectionButtons.FPS_PLUS.name
             return
 
-        coords = self.button_coordinates.get(OptionsTextures.PREVIEW.name)
+        coords = self.button_coordinates.get(SelectionButtons.PREVIEW.name)
         if coords and (coords['x'] <= x <= coords['x'] + coords['w'] and
                       coords['y'] <= y <= coords['y'] + coords['h']):
-            self.pressed_btn = OptionsTextures.PREVIEW.name
+            self.pressed_btn = SelectionButtons.PREVIEW.name
             return
 
     def handle_mouse_release(self, x: int, y: int):
@@ -1020,24 +952,40 @@ class SlideshowView:
                               coords['y'] <= y <= coords['y'] + coords['h']):
             return
 
-        if key == SelectionTextures.ALL_FROM_FOLDER.name:
+        if key == SelectionButtons.ALL_FROM_FOLDER.name:
             self.load_folder()
-        elif key == SelectionTextures.PICK_FILES.name:
+        elif key == SelectionButtons.PICK_FILES.name:
             self.load_files()
-        elif key == SelectionTextures.CLEAR_ALL.name:
+        elif key == SelectionButtons.CLEAR_ALL.name:
             self.clear_all_images()
-        elif key == OptionsTextures.PREVIEW.name:
+        elif key == SelectionButtons.FPS_MINUS.name:
+            self.adjust_fps(-0.5)
+        elif key == SelectionButtons.FPS_PLUS.name:
+            self.adjust_fps(0.5)
+        elif key == SelectionButtons.PREVIEW.name:
             self.generate_preview()
-        elif key == PreviewTextures.PLAY.name:
+        elif key == SelectionButtons.REORDER_PHOTOS.name:
+            return self.open_reorder_view()
+        elif key == SelectionButtons.CONTACT_SUPPORT.name:
+            self.open_support_email()
+        elif key == PreviewButtons.PLAY.name:
             self.handle_play_click()
-        elif key == PreviewTextures.PAUSE.name:
+        elif key == PreviewButtons.PAUSE.name:
             self.handle_pause_click()
-        elif key == PreviewTextures.REPLAY.name:
+        elif key == PreviewButtons.REPLAY.name:
             self.handle_replay_click()
-        elif key == PreviewTextures.RETURN.name:
+        elif key == PreviewButtons.RETURN.name:
             self.handle_return_click()
-        elif key == PreviewTextures.EXPORT.name:
+        elif key == PreviewButtons.EXPORT.name:
             self.export_video()
+        elif key == ArrowButtons.LEFT_ARROW.name:
+            self.image_loader.previous_image()
+        elif key == ArrowButtons.RIGHT_ARROW.name:
+            self.image_loader.next_image()
+
+    def open_reorder_view(self):
+        """Switch to the photo reordering view."""
+        return "REORDER_PHOTOS"
 
     def is_button_clicked(self, click_x: int, click_y: int, btn_x: int, btn_y: int) -> bool:
         """Check if button was clicked."""
@@ -1059,11 +1007,11 @@ class SlideshowView:
         if self.image_loader.get_image_count() == 0 or self.is_previewing:
             return None
 
-        coords = self.button_coordinates.get(ArrowTextures.LEFT_ARROW.name)
+        coords = self.button_coordinates.get(ArrowButtons.LEFT_ARROW.name)
         if self.check_coords(coords, x, y):
             return "left"
 
-        coords = self.button_coordinates.get(ArrowTextures.RIGHT_ARROW.name)
+        coords = self.button_coordinates.get(ArrowButtons.RIGHT_ARROW.name)
         if self.check_coords(coords, x, y):
             return "right"
         return None

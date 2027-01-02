@@ -232,6 +232,321 @@ def draw_3d_bg_cutout_button(
 
     gl.disable(cap=GLConstants.BLEND)
 
+
+def draw_3d_bg_cutout_arrow(
+    background,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    direction: str = "right",
+    depth: int = 4,
+    pressed: bool = False,
+):
+    """Draw a 3D background-cutout full-shaft + arrowhead arrow button (zero PNGs)."""
+    screen_w = ViewConstants.WINDOW_WIDTH.value
+    screen_h = ViewConstants.WINDOW_HEIGHT.value
+
+    def map_pt(ox: float, oy: float, dx: float, dy: float):
+        if direction == "left":
+            return (ox + w - dx, oy + dy)
+        return (ox + dx, oy + dy)
+
+    def arrow_geometry(ox: float, oy: float):
+        shaft_end = w * 0.52
+        head_base = w * 0.50
+        shaft_top = h * 0.30
+        shaft_bot = h * 0.70
+        head_top = h * 0.08
+        head_bot = h * 0.92
+        mid_y = h * 0.50
+
+        # Shaft quad
+        shaft = [
+            map_pt(ox, oy, 0, shaft_top),
+            map_pt(ox, oy, shaft_end, shaft_top),
+            map_pt(ox, oy, shaft_end, shaft_bot),
+            map_pt(ox, oy, 0, shaft_bot),
+        ]
+        # Arrowhead triangle (slight overlap with shaft to avoid seam gap)
+        head = [
+            map_pt(ox, oy, head_base, head_top),
+            map_pt(ox, oy, w, mid_y),
+            map_pt(ox, oy, head_base, head_bot),
+        ]
+        # 7-point perimeter (starting at tip)
+        outline = [
+            map_pt(ox, oy, w, mid_y),
+            map_pt(ox, oy, head_base, head_bot),
+            map_pt(ox, oy, head_base, shaft_bot),
+            map_pt(ox, oy, 0, shaft_bot),
+            map_pt(ox, oy, 0, shaft_top),
+            map_pt(ox, oy, head_base, shaft_top),
+            map_pt(ox, oy, head_base, head_top),
+        ]
+        return shaft, head, outline
+
+    # 1. Soft drop shadow + 3D thickness lip when not pressed
+    if not pressed:
+        gl.enable(cap=GLConstants.BLEND)
+        gl.blend(sfactor=GLConstants.SRC_ALPHA, dfactor=GLConstants.ONE_MINUS_SRC_ALPHA)
+        for shift, alpha in ((depth + 2, 0.14), (depth, 0.35)):
+            shaft, head, _ = arrow_geometry(x + shift, y + shift)
+            gl.color_4f(0.0, 0.0, 0.0, alpha)
+            gl.begin(mode=GLConstants.QUADS)
+            for vx, vy in shaft:
+                gl.vertex_2f(vx, vy)
+            gl.end()
+            gl.begin(mode=GLConstants.TRIANGLES)
+            for vx, vy in head:
+                gl.vertex_2f(vx, vy)
+            gl.end()
+        gl.disable(cap=GLConstants.BLEND)
+
+    # 2. Textured background cutout face
+    press_offset = (depth - 1) if pressed else 0
+    shaft, head, outline = arrow_geometry(x + press_offset, y + press_offset)
+
+    gl.enable(cap=GLConstants.TEXTURE_2D)
+    gl.bind_texture(target=GLConstants.TEXTURE_2D, texture=background.texture_id)
+    gl.color_4f(1.0, 1.0, 1.0, 1.0)
+    gl.begin(mode=GLConstants.QUADS)
+    for vx, vy in shaft:
+        gl.tex_coord_2f(vx / screen_w, vy / screen_h)
+        gl.vertex_2f(vx, vy)
+    gl.end()
+    gl.begin(mode=GLConstants.TRIANGLES)
+    for vx, vy in head:
+        gl.tex_coord_2f(vx / screen_w, vy / screen_h)
+        gl.vertex_2f(vx, vy)
+    gl.end()
+    gl.disable(cap=GLConstants.TEXTURE_2D)
+
+    # 3. Bevel outline (flips when pressed)
+    gl.enable(cap=GLConstants.BLEND)
+    gl.blend(sfactor=GLConstants.SRC_ALPHA, dfactor=GLConstants.ONE_MINUS_SRC_ALPHA)
+    gl.line_width(2.0)
+    top_color = (0.0, 0.0, 0.0, 0.35) if pressed else (1.0, 1.0, 1.0, 0.45)
+    bot_color = (1.0, 1.0, 1.0, 0.25) if pressed else (0.0, 0.0, 0.0, 0.40)
+
+    # Edges: tip->h_bot, h_bot->s_bot_r, s_bot_r->s_bot_l, s_bot_l->s_top_l,
+    #        s_top_l->s_top_r, s_top_r->h_top, h_top->tip
+    if direction == "right":
+        edge_colors = [bot_color, bot_color, bot_color, top_color, top_color, top_color, top_color]
+    else:
+        edge_colors = [bot_color, top_color, bot_color, bot_color, top_color, bot_color, top_color]
+
+    gl.begin(mode=GLConstants.LINES)
+    n = len(outline)
+    for i in range(n):
+        gl.color_4f(*edge_colors[i])
+        gl.vertex_2f(*outline[i])
+        gl.vertex_2f(*outline[(i + 1) % n])
+    gl.end()
+    gl.disable(cap=GLConstants.BLEND)
+
+
+def draw_3d_bg_cutout_symbol(
+    background,
+    x: float,
+    y: float,
+    size: float,
+    symbol: str = "plus",
+    depth: int = 4,
+    pressed: bool = False,
+):
+    """Draw a 3D background-cutout plus or minus symbol button (zero PNGs)."""
+    screen_w = ViewConstants.WINDOW_WIDTH.value
+    screen_h = ViewConstants.WINDOW_HEIGHT.value
+    bar = max(6, round(size * 0.24))
+    half_diff = (size - bar) / 2.0
+
+    def rects_for(ox: float, oy: float):
+        h_bar = [
+            (ox, oy + half_diff),
+            (ox + size, oy + half_diff),
+            (ox + size, oy + half_diff + bar),
+            (ox, oy + half_diff + bar),
+        ]
+        if symbol == "minus":
+            return [h_bar]
+        v_bar = [
+            (ox + half_diff, oy),
+            (ox + half_diff + bar, oy),
+            (ox + half_diff + bar, oy + size),
+            (ox + half_diff, oy + size),
+        ]
+        return [h_bar, v_bar]
+
+    # 1. Soft drop shadow + 3D thickness lip when not pressed
+    if not pressed:
+        gl.enable(cap=GLConstants.BLEND)
+        gl.blend(sfactor=GLConstants.SRC_ALPHA, dfactor=GLConstants.ONE_MINUS_SRC_ALPHA)
+        for shift, alpha in ((depth + 2, 0.14), (depth, 0.35)):
+            gl.color_4f(0.0, 0.0, 0.0, alpha)
+            gl.begin(mode=GLConstants.QUADS)
+            for quad in rects_for(x + shift, y + shift):
+                for vx, vy in quad:
+                    gl.vertex_2f(vx, vy)
+            gl.end()
+        gl.disable(cap=GLConstants.BLEND)
+
+    # 2. Textured background cutout face
+    press_offset = (depth - 1) if pressed else 0
+    fx = x + press_offset
+    fy = y + press_offset
+
+    gl.enable(cap=GLConstants.TEXTURE_2D)
+    gl.bind_texture(target=GLConstants.TEXTURE_2D, texture=background.texture_id)
+    gl.color_4f(1.0, 1.0, 1.0, 1.0)
+    gl.begin(mode=GLConstants.QUADS)
+    for quad in rects_for(fx, fy):
+        for vx, vy in quad:
+            gl.tex_coord_2f(vx / screen_w, vy / screen_h)
+            gl.vertex_2f(vx, vy)
+    gl.end()
+    gl.disable(cap=GLConstants.TEXTURE_2D)
+
+    # 3. Bevel outline around the outer perimeter (flips when pressed)
+    gl.enable(cap=GLConstants.BLEND)
+    gl.blend(sfactor=GLConstants.SRC_ALPHA, dfactor=GLConstants.ONE_MINUS_SRC_ALPHA)
+    gl.line_width(2.0)
+    top_color = (0.0, 0.0, 0.0, 0.35) if pressed else (1.0, 1.0, 1.0, 0.45)
+    bot_color = (1.0, 1.0, 1.0, 0.25) if pressed else (0.0, 0.0, 0.0, 0.40)
+
+    if symbol == "minus":
+        outline = [
+            (fx, fy + half_diff),
+            (fx + size, fy + half_diff),
+            (fx + size, fy + half_diff + bar),
+            (fx, fy + half_diff + bar),
+        ]
+        edge_colors = [top_color, bot_color, bot_color, top_color]
+    else:
+        a = half_diff
+        b = half_diff + bar
+        # 12-point outer perimeter of the plus sign (clockwise from top-left of top arm)
+        outline = [
+            (fx + a, fy),
+            (fx + b, fy),
+            (fx + b, fy + a),
+            (fx + size, fy + a),
+            (fx + size, fy + b),
+            (fx + b, fy + b),
+            (fx + b, fy + size),
+            (fx + a, fy + size),
+            (fx + a, fy + b),
+            (fx, fy + b),
+            (fx, fy + a),
+            (fx + a, fy + a),
+        ]
+        edge_colors = [
+            top_color,  # top arm top
+            bot_color,  # top arm right
+            top_color,  # right arm top
+            bot_color,  # right arm right
+            bot_color,  # right arm bottom
+            bot_color,  # bottom arm right
+            bot_color,  # bottom arm bottom
+            top_color,  # bottom arm left
+            bot_color,  # left arm bottom
+            top_color,  # left arm left
+            top_color,  # left arm top
+            top_color,  # top arm left
+        ]
+
+    gl.begin(mode=GLConstants.LINES)
+    n = len(outline)
+    for i in range(n):
+        gl.color_4f(*edge_colors[i])
+        gl.vertex_2f(*outline[i])
+        gl.vertex_2f(*outline[(i + 1) % n])
+    gl.end()
+    gl.disable(cap=GLConstants.BLEND)
+
+
+def draw_3d_bg_cutout_circle_button(
+    background,
+    cx: float,
+    cy: float,
+    radius: float,
+    depth: int = 4,
+    pressed: bool = False,
+    segments: int = 48,
+):
+    """Draw a circular 3D background-cutout button with shadow, lip, and bevel (zero PNGs)."""
+    import math
+
+    screen_w = ViewConstants.WINDOW_WIDTH.value
+    screen_h = ViewConstants.WINDOW_HEIGHT.value
+
+    def circle_points(ox: float, oy: float):
+        return [
+            (
+                ox + math.cos(2 * math.pi * i / segments) * radius,
+                oy + math.sin(2 * math.pi * i / segments) * radius,
+            )
+            for i in range(segments)
+        ]
+
+    # 1. Soft drop shadow + 3D thickness lip when not pressed
+    if not pressed:
+        gl.enable(cap=GLConstants.BLEND)
+        gl.blend(sfactor=GLConstants.SRC_ALPHA, dfactor=GLConstants.ONE_MINUS_SRC_ALPHA)
+        for shift, alpha in ((depth + 2, 0.14), (depth, 0.35)):
+            sx, sy = cx + shift, cy + shift
+            pts = circle_points(sx, sy)
+            gl.color_4f(0.0, 0.0, 0.0, alpha)
+            gl.begin(mode=GLConstants.TRIANGLES)
+            for i in range(segments):
+                gl.vertex_2f(sx, sy)
+                gl.vertex_2f(*pts[i])
+                gl.vertex_2f(*pts[(i + 1) % segments])
+            gl.end()
+        gl.disable(cap=GLConstants.BLEND)
+
+    # 2. Textured background cutout face
+    press_offset = (depth - 1) if pressed else 0
+    fx, fy = cx + press_offset, cy + press_offset
+    pts = circle_points(fx, fy)
+
+    gl.enable(cap=GLConstants.TEXTURE_2D)
+    gl.bind_texture(target=GLConstants.TEXTURE_2D, texture=background.texture_id)
+    gl.color_4f(1.0, 1.0, 1.0, 1.0)
+    gl.begin(mode=GLConstants.TRIANGLES)
+    for i in range(segments):
+        p1 = pts[i]
+        p2 = pts[(i + 1) % segments]
+        gl.tex_coord_2f(fx / screen_w, fy / screen_h)
+        gl.vertex_2f(fx, fy)
+        gl.tex_coord_2f(p1[0] / screen_w, p1[1] / screen_h)
+        gl.vertex_2f(*p1)
+        gl.tex_coord_2f(p2[0] / screen_w, p2[1] / screen_h)
+        gl.vertex_2f(*p2)
+    gl.end()
+    gl.disable(cap=GLConstants.TEXTURE_2D)
+
+    # 3. Circular bevel rim (top-left highlight, bottom-right shadow; flips when pressed)
+    gl.enable(cap=GLConstants.BLEND)
+    gl.blend(sfactor=GLConstants.SRC_ALPHA, dfactor=GLConstants.ONE_MINUS_SRC_ALPHA)
+    gl.line_width(2.0)
+    top_color = (0.0, 0.0, 0.0, 0.35) if pressed else (1.0, 1.0, 1.0, 0.45)
+    bot_color = (1.0, 1.0, 1.0, 0.25) if pressed else (0.0, 0.0, 0.0, 0.40)
+
+    gl.begin(mode=GLConstants.LINES)
+    for i in range(segments):
+        p1 = pts[i]
+        p2 = pts[(i + 1) % segments]
+        mid_x = (p1[0] + p2[0]) * 0.5 - fx
+        mid_y = (p1[1] + p2[1]) * 0.5 - fy
+        # Highlight upper-left arc, shade lower-right arc
+        gl.color_4f(*(top_color if (mid_x + mid_y) < 0 else bot_color))
+        gl.vertex_2f(*p1)
+        gl.vertex_2f(*p2)
+    gl.end()
+    gl.disable(cap=GLConstants.BLEND)
+
+
 def draw_textured_rect(x: float, y: float, w: float, h: float,
                        tex_coords: Tuple[Tuple[float, float], Tuple[float, float],
                                         Tuple[float, float], Tuple[float, float]]):
@@ -366,7 +681,12 @@ def draw_card_with_shadow(shadow_color: Tuple[float, float, float, float], x: fl
     shadow_layers : int
         Number of shadow layers for depth effect (default: 3).
     """
-    # Draw shadow layers for depth
+    # Draw shadow layers with alpha blending for a soft 3D popout effect
+    gl.enable(cap=GLConstants.BLEND)
+    gl.blend(
+        sfactor=GLConstants.SRC_ALPHA,
+        dfactor=GLConstants.ONE_MINUS_SRC_ALPHA,
+    )
     for i in range(shadow_layers):
         offset = (shadow_layers - i) * 2
         draw_rect(
@@ -376,6 +696,7 @@ def draw_card_with_shadow(shadow_color: Tuple[float, float, float, float], x: fl
             height,
             shadow_color
         )
+    gl.disable(cap=GLConstants.BLEND)
 
     # Draw main card
     draw_rect(x, y, width, height, card_color)

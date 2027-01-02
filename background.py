@@ -20,8 +20,8 @@ class BackgroundConstants(Enum):
 
     # Card appearance
     CARD_BG = (1, 1, 1, 1)  # White
-    SHADOW_LAYERS = 3
-    SHADOW_COLOR = (63/255, 33/255, 111/255, 1.0)  # Purple shadow
+    SHADOW_LAYERS = 4
+    SHADOW_COLOR = (0.0, 0.0, 0.0, 0.18)  # Traditional translucent black drop shadow
     EDGE_PIXELS = .5
 
 class Background:

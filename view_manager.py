@@ -3,11 +3,13 @@ from enum import Enum
 from slideshow_view import SlideshowView
 from save_progress_view import SaveProgressView
 from eula_view import EulaView
+from reorder_photos_view import ReorderPhotosView
 
 class Views(Enum):
     SLIDESHOW = SlideshowView
     SAVE_PROGRESS = SaveProgressView
     EULA = EulaView
+    REORDER_PHOTOS = ReorderPhotosView
 
 class ViewManager:
     """Manages switching between different views (screens) in the app."""
@@ -36,13 +38,18 @@ class ViewManager:
         view_name : str
             Name of the screen to show.
         """
-        if not hasattr(self.view_classes,view_name):
-            return 
+        if not hasattr(self.view_classes, view_name):
+            return
 
         view = getattr(self.view_classes, view_name).value
 
         if view_name == Views.SLIDESHOW.name:
-            self.views[view_name] = view(self.background)
+            if view_name not in self.views:
+                self.views[view_name] = view(self.background)
+        elif view_name == Views.REORDER_PHOTOS.name:
+            slideshow = self.views.get(Views.SLIDESHOW.name)
+            image_loader = slideshow.image_loader if slideshow else None
+            self.views[view_name] = view(self.background, image_loader=image_loader)
         else:
             self.views[view_name] = view()
         self.current_view_name = view_name

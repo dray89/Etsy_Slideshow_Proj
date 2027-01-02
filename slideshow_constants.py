@@ -37,6 +37,12 @@ class SlideshowConstants(Enum):
     BUTTON_Y_OFFSET = 25
     BUTTON_WIDTH = 120
     BUTTON_HEIGHT = 40
+    CUTOUT_BUTTON_WIDTH = 107   # matches 214 * 0.5
+    CUTOUT_BUTTON_HEIGHT = 44   # matches 88 * 0.5
+    FPS_BUTTON_WIDTH = 59       # matches CUTOUT_BUTTON_HEIGHT + 15
+    ARROW_BUTTON_WIDTH = 46     # ~half of 91
+    ARROW_BUTTON_HEIGHT = 45    # ~half of 89
+    FPS_SYMBOL_SIZE = 20        # cutout plus/minus symbol size
     BUTTON_MARGIN = 10
     SMALL_BUTTON_WIDTH = 40
     FPS_BUTTON_MARGIN = 5
