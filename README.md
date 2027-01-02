@@ -6,9 +6,11 @@ A desktop application for creating and exporting video slideshows from JPEG, PNG
 
 https://github.com/user-attachments/assets/dd36e42e-ece1-41c4-b27f-1a5155b85246
 
-<img width="1297" height="832" alt="Screenshot 2027-01-01 081937" src="https://github.com/user-attachments/assets/e6663803-a8db-43fd-8ff1-9ad4495d449b" />
-<img width="1297" height="835" alt="Screenshot 2026-12-31 073352" src="https://github.com/user-attachments/assets/10e57bb2-77a1-423c-9a11-eae340effb88" />
-<img width="1297" height="836" alt="Screenshot 2027-01-01 082037" src="https://github.com/user-attachments/assets/64733478-80e4-47e4-886c-315f8ce2f4bb" />
+<img width="1296" height="836" alt="Screenshot 2027-01-02 081017" src="https://github.com/user-attachments/assets/19f2c7d7-693c-4ee2-a390-71d39d83731f" />
+<img width="1298" height="832" alt="Screenshot 2027-01-02 081001" src="https://github.com/user-attachments/assets/d95ca676-59e4-4326-87b2-0948a81048dc" />
+<img width="1295" height="835" alt="Screenshot 2027-01-02 080922" src="https://github.com/user-attachments/assets/231c44b9-6d53-469b-b2a4-638d5c703728" />
+<img width="1295" height="841" alt="Screenshot 2027-01-02 081053" src="https://github.com/user-attachments/assets/8580abff-aa3a-4e9a-b6bc-4c1039703192" />
+
 
 ## Features
 
